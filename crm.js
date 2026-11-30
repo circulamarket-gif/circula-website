@@ -5,7 +5,7 @@
   const tokenKey = 'circula_crm_token';
   const state = { token: sessionStorage.getItem(tokenKey) || '', user: null, permissions: new Set(), cases: [], selectedCase: null, team: [], selectedThread: null, selectedListing: null, imageUrls: [], timer: null };
   const safe = (x) => String(x ?? '');
-  const roleName = { superadministrador:'Superadministrador', manager_general:'Manager general', administrador:'Administrador', coordinador:'Coordinador', broker:'Broker', tecnico_inspector:'Técnico inspector', logistica:'Logística' };
+  const roleName = { superadministrador:'Superadministrador', manager_general:'Manager general', administrador:'Administrador', contabilidad:'Contabilidad', coordinador:'Coordinador', broker:'Broker', tecnico_inspector:'Técnico inspector', logistica:'Logística' };
   const statusName = { disponible:'Disponible', descanso:'Descanso', bano:'Baño', capacitacion:'Capacitación', offline:'Desconectado' };
 
   async function api(path, options = {}) {
@@ -33,6 +33,7 @@
     if (name === 'usuarios') refreshUsers();
     if (name === 'buzon') refreshInbox();
     if (name === 'permisos') refreshPermissions();
+    if (name === 'contabilidad' && window.ctAbrir) window.ctAbrir();
     if (name === 'embajadores') refreshEmb();
     if (name === 'moderacion') refreshListings();
     if (name === 'salas') refreshSalas();
@@ -40,7 +41,7 @@
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   function showApp(user, permissions = []) {
     state.user = user; state.permissions = new Set(permissions);
-    $('#login-card').hidden = true; $('#crm-app').hidden = false;
+    $('#login-card').hidden = true; $('#crm-app').hidden = false; setTimeout(() => loadSecurity(), 0);
     $('#staff-name').textContent = user.nombre; $('#staff-role').textContent = roleName[user.rol] || user.rol;
     $('#welcome-name').textContent = user.nombre.split(' ')[0]; $('#staff-status').value = user.estado || 'offline';
     $$('#tabs [data-permission]').forEach(b => b.hidden = !has(b.dataset.permission));
@@ -86,6 +87,9 @@
       const filter = $('#case-filter')?.value || 'activos';
       const data = await api(`/crm/casos?estado=${encodeURIComponent(filter)}&limite=80`);
       state.cases = data.items || [];
+      const listaSig = filter + JSON.stringify(state.cases.map(c => [c.id, c.estado, c.broker_nombre])) + state.selectedCase;
+      if (silent && state.listaSig === listaSig) return;        // nada cambió: no se redibuja la lista
+      state.listaSig = listaSig;
       const list = $('#case-list');
       const recent = $('#recent-cases');
       if (list) list.replaceChildren(...state.cases.map(c => caseButton(c)));
@@ -103,8 +107,31 @@
   }
   async function openCase(id, silent = false) {
     try {
-      const c = await api(`/crm/casos/${id}`); state.selectedCase = id;
-      const detail = $('#case-detail'); detail.replaceChildren();
+      const c = await api(`/crm/casos/${id}`);
+      const detail = $('#case-detail');
+      // Refresco automático: si nada cambió NO se vuelve a dibujar; si cambió, se conserva lo que la persona estaba escribiendo y su posición.
+      const sig = `${id}:` + JSON.stringify([c.estado, c.broker_id, (c.mensajes || []).length, ((c.mensajes || []).slice(-1)[0] || {}).id || '']);
+      if (silent && state.caseSig === sig && state.selectedCase === id) return;
+      const fields = () => [...detail.querySelectorAll('textarea,input,select')];
+      if (silent && state.selectedCase === id) {
+        // En un refresco automático NUNCA se reconstruye el formulario: así no se pierde lo escrito ni salta la pantalla.
+        const estructura = `${id}:` + JSON.stringify([c.estado, c.broker_id]);
+        const sucio = fields().some(e => e.tagName !== 'SELECT' && e.value.trim()) || fields().includes(document.activeElement);
+        const caja = detail.querySelector('.messages');
+        if (caja && (state.caseStruct === estructura || sucio)) {
+          if (state.caseStruct === estructura) {
+            const y = window.scrollY, alFinal = caja.scrollTop + caja.clientHeight >= caja.scrollHeight - 30;
+            caja.replaceChildren(...(c.mensajes || []).map(m => { const bubble = node('div', undefined, ['broker','coordinador','administrador'].includes(m.autor) || String(m.autor).startsWith('broker→') ? 'message staff' : 'message'); bubble.append(node('span', m.texto)); bubble.append(node('small', `${m.autor} · ${m.fecha}`)); return bubble; }));
+            if (alFinal) caja.scrollTop = caja.scrollHeight;
+            window.scrollTo(0, y);
+            state.caseSig = sig;
+          }
+          return;          // si cambió el estado/asesor pero la persona está escribiendo, se espera a que termine
+        }
+      }
+      const keep = silent && state.selectedCase === id ? { v: fields().map(e => e.value), f: fields().indexOf(document.activeElement), y: window.scrollY } : null;
+      state.selectedCase = id; state.caseSig = sig; state.caseStruct = `${id}:` + JSON.stringify([c.estado, c.broker_id]);
+      detail.replaceChildren();
       detail.append(node('h2', `Caso #${c.id} · ${c.motivo || c.tipo || 'Atención'}`));
       detail.append(node('p', `${c.codigo_usuario || 'Usuario'} · ${c.canal} · ${c.estado} · ${c.broker_nombre}`, 'detail-meta'));
       if (c.resumen) detail.append(node('p', c.resumen, 'muted'));
@@ -135,6 +162,11 @@
         if (has('cerrar_casos')) reply.append(button('Cerrar caso',async()=>{try{await api(`/crm/casos/${id}/cerrar`,{method:'POST',body:{}});await refreshCases(true);await openCase(id); }catch(e){message(e.message);}},'button subtle'));
         detail.append(reply);
       }
+      if (keep) {
+        const now = fields();
+        if (now.length === keep.v.length) { now.forEach((e, i) => { if (keep.v[i] && e.tagName !== 'SELECT') e.value = keep.v[i]; else if (e.tagName === 'SELECT' && [...e.options].some(o => o.value === keep.v[i])) e.value = keep.v[i]; }); if (keep.f >= 0) now[keep.f].focus({ preventScroll: true }); }
+        window.scrollTo(0, keep.y);
+      }
     } catch (error) { if (!silent) message(error.message); }
   }
   async function refreshTeam() {
@@ -154,6 +186,7 @@
         tr.append(td,node('td',p.email||'—'),node('td',roleName[p.rol]||p.rol),node('td',p.activo===false?'Suspendido':(statusName[p.estado]||p.estado||'—')));
         const acc=node('td');
         if(data.puede_suspender&&p.activo!==false&&p.editable)acc.append(button('Suspender',async()=>{if(!confirm('¿Suspender a '+p.nombre+'?'))return;try{await api(`/crm/usuarios/${p.id}/desactivar`,{method:'POST',body:{}});refreshUsers();}catch(e){message(e.message);}}));
+        if(['superadministrador','manager_general'].includes(state.user.rol))acc.append(button('Revisar / modificar datos',()=>openFicha(p.id),'button subtle'));
         tr.append(acc);return tr;
       }));
       $('#audit-panel').hidden=!data.puede_auditar;
@@ -344,5 +377,69 @@
   $('#bv-filtro').addEventListener('change',listBv);
   $('#bv-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));try{await api('/crm/broker-virtual/biblioteca',{method:'POST',body:d});e.currentTarget.reset();message('Respuesta agregada.',$('#bv-msg'));listBv();}catch(er){message(er.message,$('#bv-msg'));}});
   $$('#salas-subtabs [data-sub]').forEach(b=>b.addEventListener('click',()=>{sl.sub=b.dataset.sub;$$('#salas-subtabs [data-sub]').forEach(x=>x.classList.toggle('selected',x===b));$('#sub-salas').hidden=sl.sub!=='salas';$('#sub-coinc').hidden=sl.sub!=='coinc';$('#sub-bv').hidden=sl.sub!=='bv';refreshSalas();}));
+
+  // ---------------- Revisar / modificar datos (solo superadministrador y manager general)
+  const FICHA_RO=[['codigo','Código CIRCULA'],['chat_id','ID de chat (Telegram/WhatsApp)'],['plan','Plan'],['estado_cuenta','Estado de la cuenta'],['fecha_registro','Registrado el'],['fecha_nacimiento','Fecha de nacimiento'],['terminos_version','Versión de términos aceptada'],['consentimiento','Consentimiento de datos']];
+  function fField(box,store,grupo,k,titulo,valor,opts={}){
+    const l=node('label',undefined,'field');l.append(node('span',titulo));
+    let i;
+    if(opts.select){i=node('select');opts.select.forEach(o=>{const op=node('option',o);op.value=o;i.append(op);});i.value=opts.select.includes(valor)?valor:opts.select[0];}
+    else{i=node('input');i.value=valor==null?'':valor;if(opts.maxlength)i.maxLength=opts.maxlength;}
+    if(opts.readonly)i.disabled=true;
+    store[grupo][k]=i;l.append(i);box.append(l);
+  }
+  async function openFicha(id){
+    try{
+      const d=await api(`/crm/usuarios/${id}/ficha`);
+      const a=d.acceso,c=d.cuenta;const body=$('#ficha-body');
+      $('#ficha-name').textContent=a.nombre;$('#ficha-sub').textContent=`${a.email||''} · ${roleName[a.rol]||a.rol}`;
+      const f={acceso:{},cuenta:{}};
+      const s1=node('section',undefined,'perm-module');s1.append(node('h3','Acceso al CRM'));
+      fField(s1,f,'acceso','nombre','Nombre',a.nombre,{maxlength:80});fField(s1,f,'acceso','email','Correo de acceso',a.email,{maxlength:120});
+      fField(s1,f,'acceso','telegram_id','ID de Telegram',a.telegram_id);fField(s1,f,'acceso','whatsapp','WhatsApp (solo números, con código de país)',a.whatsapp);
+      fField(s1,f,'acceso','codigo_circula','Código CIRCULA asociado (CIRC-000123)',a.codigo_circula,{maxlength:20});
+      body.replaceChildren(s1);
+      const s2=node('section',undefined,'perm-module');s2.append(node('h3','Datos del registro en CIRCULA'));
+      if(c){
+        fField(s2,f,'cuenta','nombre','Nombre completo',c.nombre,{maxlength:120});fField(s2,f,'cuenta','correo','Correo de la cuenta',c.correo,{maxlength:120});
+        fField(s2,f,'cuenta','telefono','Teléfono',c.telefono,{maxlength:30});
+        fField(s2,f,'cuenta','codigo_municipio','Código de municipio (DIVIPOLA)',c.codigo_municipio,{maxlength:10});
+        s2.append(node('small',`Municipio actual: ${c.municipio||'—'}`,'muted'));
+        fField(s2,f,'cuenta','barrio','Barrio',c.barrio,{maxlength:120});fField(s2,f,'cuenta','direccion','Dirección',c.direccion,{maxlength:200});
+        fField(s2,f,'cuenta','tienda_fisica','¿Tiene tienda física?',c.tienda_fisica==='Sí'?'Sí':(c.tienda_fisica==='Si'?'Si':'No'),{select:['No','Si']});
+        fField(s2,f,'cuenta','ciudad_tienda','Ciudad de la tienda',c.ciudad_tienda,{maxlength:80});fField(s2,f,'cuenta','direccion_tienda','Dirección de la tienda',c.direccion_tienda,{maxlength:200});
+        const ro=node('div',undefined,'muted');ro.append(node('h4','Solo lectura (tienen su propio trámite)'));
+        FICHA_RO.forEach(([k,t])=>ro.append(node('small',`${t}: ${c[k]===''||c[k]==null?'—':c[k]}`),node('br')));s2.append(ro);
+      }else s2.append(node('p','Esta persona no tiene una cuenta CIRCULA asociada. Escribe arriba su código y pulsa Guardar para traer los datos de su registro.','muted'));
+      body.append(s2);
+      body.append(button('Guardar todos los cambios',async()=>{
+        const pay={acceso:{},cuenta:{}};Object.keys(f.acceso).forEach(k=>pay.acceso[k]=f.acceso[k].value);Object.keys(f.cuenta).forEach(k=>pay.cuenta[k]=f.cuenta[k].value);
+        if(pay.acceso.telegram_id&&!/^\d+$/.test(pay.acceso.telegram_id)){message('El ID de Telegram debe contener solo números.');return;}
+        try{await api(`/crm/usuarios/${id}/ficha`,{method:'PUT',body:pay});message('Datos guardados. Quedó registrado en la auditoría.');await openFicha(id);refreshUsers();}catch(e){message(e.message);}
+      },'button primary'));
+      $('#ficha').hidden=false;$('#drawer-bg').hidden=false;
+    }catch(e){message(e.message);}
+  }
+  $('#drawer-bg').addEventListener('click',()=>{$('#ficha').hidden=true;});
+  $('#ficha-close').addEventListener('click',()=>{$('#ficha').hidden=true;if($('#drawer').hidden)$('#drawer-bg').hidden=true;});
+  $('#cu-codigo').addEventListener('change',async e=>{
+    const v=e.target.value.trim().toUpperCase();const m=$('#cu-codigo-msg');const f=$('#create-user-form');m.textContent='';if(!v)return;
+    try{const c=await api('/crm/cuentas/'+encodeURIComponent(v));
+      if(c.ocupado){m.textContent='⚠️ Ese código ya está asociado a otra persona del equipo.';return;}
+      if(!f.elements.nombre.value)f.elements.nombre.value=c.nombre||'';if(!f.elements.email.value)f.elements.email.value=c.correo||'';if(!f.elements.whatsapp.value)f.elements.whatsapp.value=(c.telefono||'').replace(/\D/g,'');
+      m.textContent=`✅ Cuenta encontrada: ${c.nombre} (${c.municipio||'—'}). Revisa los datos y crea el acceso.`;
+    }catch(er){m.textContent=er.message;}
+  });
+
+  // ---------------- Mi pregunta de seguridad (para recuperar la contraseña)
+  async function loadSecurity(){
+    try{const d=await api('/crm/mi-pregunta');const sel=$('#sec-preguntas');
+      sel.replaceChildren(...d.preguntas.map(p=>{const o=node('option',p.texto);o.value=p.id;return o;}));
+      $('#sec-estado').textContent=d.configurada?'✅ Ya tienes una pregunta de seguridad. Puedes cambiarla aquí.':'⚠️ Aún no configuras tu pregunta de seguridad. La necesitas para recuperar tu contraseña por correo.';
+    }catch(e){$('#sec-card').hidden=true;}
+  }
+  $('#sec-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));
+    try{await api('/crm/mi-pregunta',{method:'POST',body:{...d,pregunta_id:Number(d.pregunta_id)}});e.currentTarget.reset();message('Pregunta de seguridad guardada.',$('#sec-msg'));loadSecurity();}catch(er){message(er.message,$('#sec-msg'));}});
+  window.__crm = { api, node, button, message, $, $$, has };
   restore();
 })();

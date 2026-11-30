@@ -18,3 +18,4 @@
 #global-message:not(:empty){position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:#173e3d;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #0b241f55;font-weight:700}
 .field{display:grid;gap:4px;margin:8px 0}.field span{font-size:13px;font-weight:700}.field input{padding:10px;border:1px solid var(--line);border-radius:10px}
 .detail textarea,.form-grid textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;resize:vertical}.sub{padding-top:4px}.case-row .badge{margin-right:4px}
+.ficha-body{overflow:auto;padding:16px 20px;display:grid;gap:12px}.field{display:grid;gap:4px}.field input,.field select{padding:10px;border:1px solid var(--line);border-radius:12px}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recuperar contraseña · CIRCULA</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#163f3a;--muted:#657c77;--line:#d8ebe4;--teal:#098b79;--teal-dark:#087566;--bg:#f4fbf8;--card:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#e6f4f0;--muted:#9bb5ae;--line:#244a43;--bg:#0c1f1b;--card:#12302a}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 16px 50px #17483b12}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:14px;font-weight:800}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#12b394,#087566);color:#fff;display:grid;place-items:center}
+h1{font-size:1.4rem;margin:.2rem 0 .4rem}p{margin:.3rem 0}.muted{color:var(--muted);font-size:.92rem}
+label{display:grid;gap:4px;margin:12px 0;font-weight:700}input{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit}
+button.p{width:100%;margin-top:8px;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#12b394,#087566);color:#fff;font:inherit;font-weight:800;cursor:pointer}button[disabled]{opacity:.6}
+#msg{margin-top:12px;padding:10px 12px;border-radius:12px;display:none}#msg.ok{display:block;background:#e3f8f0;color:#064e3b}#msg.err{display:block;background:#fdeceb;color:#8a1f17}
+a{color:var(--teal-dark);font-weight:700}.q{padding:10px 12px;border-radius:12px;background:#e8faf4;color:#064e3b;font-weight:700}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:1.1rem}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><span class="mark">C</span>CIRCULA</div>
+  <section id="paso-correo" hidden>
+    <h1>Recupera tu contraseña</h1>
+    <p class="muted">Escribe el correo con el que te registraste. Te enviaremos un enlace para crear una contraseña nueva.</p>
+    <form id="f-correo"><label>Correo electrónico<input name="correo" type="email" autocomplete="email" required maxlength="254"></label><button class="p">Enviarme el enlace</button></form>
+    <p class="muted" style="margin-top:12px">¿Ya la recordaste? <a id="volver" href="index.html">Volver a iniciar sesión</a></p>
+  </section>
+  <section id="paso-nueva" hidden>
+    <h1>Crea tu nueva contraseña</h1>
+    <form id="f-nueva">
+      <div id="bloque-pregunta" hidden><p class="muted">Pregunta de seguridad</p><p class="q" id="pregunta"></p><label>Tu respuesta<input name="respuesta" autocomplete="off" maxlength="80"></label></div>
+      <div id="bloque-nueva-pregunta" hidden><p class="muted">Aprovecha para proteger tu cuenta: elige una pregunta de seguridad. Te la pediremos la próxima vez que olvides la contraseña.</p><label>Pregunta de seguridad<select name="pregunta_id" id="pregunta-id"></select></label><label>Tu respuesta<input name="respuesta_nueva" autocomplete="off" maxlength="80" minlength="3"></label></div>
+      <label>Nueva contraseña<span class="pw"><input name="nueva" id="nueva" type="password" minlength="12" required autocomplete="new-password" style="width:100%"><button type="button" data-ojo="nueva" aria-label="Mostrar u ocultar">👁</button></span><small class="muted">Mínimo 12 caracteres, con letras y números.</small></label>
+      <label>Confirma la contraseña<span class="pw"><input name="confirmacion" id="confirmacion" type="password" minlength="12" required autocomplete="new-password" style="width:100%"><button type="button" data-ojo="confirmacion" aria-label="Mostrar u ocultar">👁</button></span></label>
+      <button class="p">Cambiar contraseña</button>
+    </form>
+  </section>
+  <section id="paso-fin" hidden><h1>¡Listo!</h1><p>Tu contraseña fue cambiada y se cerraron tus sesiones abiertas.</p><p><a id="ir-login" href="index.html">Iniciar sesión</a></p></section>
+  <div id="msg" role="status"></div>
+</main>
+<script src="config.js"></script>
+<script src="recuperar.js"></script>
+</body>
+</html>
