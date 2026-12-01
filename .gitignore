@@ -46,3 +46,4 @@ out/
 
 # PM2
 logs/pm2.log
+package.json
