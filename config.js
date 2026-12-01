@@ -12,7 +12,8 @@ window.CIRCULA_CONFIG = {
   appDownloadUrl: 'https://github.com/circulamarket-gif/circula-website/releases/download/v0.1.2/app-CirculaM.apk',
   appDownloadParts: [],
   appDownloadFilename: 'CirculaM.apk',
-  appReleaseVersion: '0.1.2'
+  appReleaseVersion: '0.1.2',
+  whatsappNumero: "573229438722",
 };
 
 // Nota: apiBaseUrl y chatApiBaseUrl deben apuntar al MISMO servidor del bot.
