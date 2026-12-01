@@ -1,0 +1,62 @@
+# Sitio web de CIRCULA Market
+
+Este es un sitio web adaptable a computador y celular, basado en la identidad menta y las secciones de la app Flutter entregada: restaurantes, asistente y cuenta. La portada incorpora las 11 categorías del menú principal de Telegram.
+
+## Qué funciona en el sitio
+
+- Navegación pública, inicio y categorías de CIRCULA.
+- Catálogo, filtros y menús conectados al contrato que ya espera la app móvil.
+- Chat web conectado al mismo contrato de conversaciones que espera la app móvil.
+- Inicio de sesión y solicitud de vinculación de cuenta conectados al contrato de la app.
+- Diseño responsive y uso de la marca de CIRCULA.
+- Las 11 categorías preparan una consulta inicial para el asistente; restaurantes abre directamente el catálogo.
+- Sección visible de cuenta con inicio de sesión, registro nuevo y vínculo de una cuenta existente.
+
+## Qué falta antes de publicar
+
+El bot tiene API para el registro móvil y el panel administrativo. Antes de activar catálogo, chat y cuenta web, hay que confirmar que cada endpoint esté implementado y probado en el servidor compartido; el panel Flask administrativo no sustituye esos endpoints públicos. Los formularios completos de compra, venta, inmuebles, servicios y empleo todavía deben conectarse a flujos compartidos con Telegram y WhatsApp.
+
+Las 11 categorías tomadas del menú de Telegram son: comprar un producto, vender un producto, trueques / permutas, restaurantes, servicios, inmuebles, buscar trabajo, buscar trabajadores, emprendedor / empresa, comprar y vender, y otra necesidad. Los accesos de categoría llevan a la conversación con un texto inicial sugerido; los formularios completos de cada flujo requieren la API compartida.
+
+Los pedidos y pagos de restaurantes tampoco están habilitados en el bot/app actuales. El sitio no simula estas funciones.
+
+## Configuración local
+
+1. Publica estos archivos estáticos en un servidor web o sírvelos desde el equipo para revisar el diseño.
+2. Primero crea la API compartida en el proyecto Python del bot y publícala bajo HTTPS.
+3. En `config.js`, configura `apiBaseUrl` con esa dirección, por ejemplo `https://api.tudominio.co/api/v1`.
+4. En Flutter, ejecuta la app con `--dart-define=CIRCULA_API_BASE_URL=https://api.tudominio.co/api/v1`.
+5. Configura CORS en la API para aceptar el dominio web y los orígenes de desarrollo usados por Flutter.
+6. No agregues tokens, contraseñas, secretos de Meta ni el contenido de `.env` a estos archivos.
+
+La web y Flutter no se conectan directamente entre sí. Ambos usan la misma API y las mismas reglas y datos del servidor; Telegram y WhatsApp conservan sus adaptadores y se conectan a esos mismos servicios compartidos. Verifica cada ruta en el servidor de desarrollo antes de activar datos reales.
+
+El archivo `config.js` solo lleva una URL pública. La autenticación se conserva en `sessionStorage` del navegador y no se escribe en el proyecto.
+
+## Registro y cuenta compartida
+
+La pantalla ofrece tres opciones distintas:
+
+- **Iniciar sesión:** código CIRCULA y contraseña.
+- **Crear cuenta:** nombre, correo, celular/WhatsApp, contraseña de mínimo 12 caracteres, confirmación de mayoría de edad, aceptación de términos y ambas caras del documento. El estado esperado es `Pendiente_KYC` hasta la revisión del equipo, como en Telegram.
+- **Ya tengo código:** vinculación de una cuenta existente del bot, sin crear un perfil duplicado ni cambiar su plan.
+
+El bot actual no pide contraseña cuando alguien inicia su primer registro. La web la pide para habilitar el acceso a web y app; el servidor debe guardar solo un hash de contraseña. El bot, la web y Flutter deben consultar el mismo perfil de CIRCULA. Unir canales requiere verificar que la persona controla la cuenta; no se deben juntar perfiles solo porque coincidan el nombre o el teléfono.
+
+La cuenta nueva usa `POST /app/signup` (multipart), igual que la app móvil; el vínculo existente usa `POST /app/register`, y el inicio de sesión usa `POST /app/login`. Las rutas completas llevan el prefijo `/api/v1`. La web consulta `GET /app/terms` para mostrar los términos/versiones vigentes del servidor. El registro envía `nombre`, `correo`, `telefono`, `fecha_nacimiento`, `contrasena`, `confirmacion`, `confirma_mayoria_edad`, `acepta_terminos`, `autoriza_datos`, `documento_frontal` y `documento_posterior`. La API valida y guarda la solicitud en estado pendiente y envía documentos al almacenamiento privado configurado por el servidor. La página no escribe documentos a una carpeta local ni determina la ruta física de `AppData`.
+
+La integración con el archivo general se hace del lado del servidor mediante un adaptador de almacenamiento/repository de CIRCULA. En cuanto esté definida la estructura de `AppData`, conectaremos ese adaptador a ella y haremos que Telegram, WhatsApp, web y Flutter la consulten. `storageMode` en `config.js` es solo una marca descriptiva; todavía no conecta ni guarda datos.
+
+## Contrato de API usado
+
+- `GET /restaurants?city=&q=&category=` → `{ categories: [], items: [] }`
+- `GET /restaurants/{id}/menu` → `{ categories: [{ name, products: [{ name, description, price_cop }] }] }`
+- `GET /assistant/conversations/{conversation_id}` → `{ messages: [{ sender, text }] }`
+- `POST /assistant/messages` → `{ text, conversation_id }`
+- `POST /app/login` → `{ token, user }`
+- `GET /app/terms` → `{ version, text }`
+- `POST /app/signup` → multipart con los campos de registro nuevo, consentimientos y ambas caras del documento
+- `POST /app/register` → multipart con `codigo`, `contrasena`, `confirmacion`, `documento_frontal`, `documento_posterior`
+- `GET /app/me` y `POST /app/logout` usan `Authorization: Bearer <token>`
+
+Estos caminos deben mantenerse alineados con `lib/main.dart` y el backend Python. El registro y vínculo existentes están implementados en la API móvil; catálogo, chat y formularios completos de categorías deben verificarse por separado antes de declararlos activos.

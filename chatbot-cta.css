@@ -1,0 +1,18 @@
+/* CIRCULA · Portada: chatbot 24/7, marca más grande y hero más arriba */
+.brand{font-size:22px;gap:14px;margin-left:-34px}
+.brand img{width:58px;height:58px;border-radius:15px;box-shadow:0 8px 22px #0d907c33}
+.brand small{font-size:10px}
+.topbar nav{margin-left:28px}
+@media(max-width:1280px){.brand{margin-left:-8px}}
+@media(max-width:900px){.brand{margin-left:0;font-size:19px}.brand img{width:48px;height:48px}.topbar nav{margin-left:0}}
+.hero{padding-top:44px;padding-bottom:44px;row-gap:10px}
+.hero-art{margin-top:-34px;height:360px}
+.chatbot-cta{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 22px;
+ margin-top:6px;padding:18px 26px;border:1px solid #bde9dc;border-radius:22px;background:#fff;box-shadow:var(--shadow)}
+.chatbot-cta h2{margin:0;font:800 clamp(18px,2.4vw,24px) Manrope,Arial,sans-serif;color:var(--deep);letter-spacing:-.02em}
+.chatbot-cta h2 em{font-style:normal;color:var(--mint-dark)}
+.chatbot-cta .cta-botones{display:flex;gap:12px;flex-wrap:wrap}
+.chatbot-cta .button{padding:12px 22px;text-decoration:none;font-family:'DM Sans',Arial,sans-serif}
+.chatbot-cta .cta-tg{background:linear-gradient(135deg,var(--mint),var(--mint-dark));color:#fff}
+.chatbot-cta .cta-wa{background:var(--deep);color:#fff}
+@media(max-width:900px){.hero-art{margin-top:0}.chatbot-cta{flex-direction:column;text-align:center}}

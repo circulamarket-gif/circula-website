@@ -1,0 +1,327 @@
+openapi: 3.1.0
+info:
+  title: CIRCULA API v1
+  version: 1.0.0
+  description: >-
+    Rutas implementadas para el canal web/app del bot. La base real termina en /api/v1.
+servers:
+  - url: https://api.example.invalid/api/v1
+    description: Sustituir por el host HTTPS real; en desarrollo se usa el servidor local CIRCULA.
+security: []
+tags:
+  - name: Chat
+  - name: Restaurantes
+  - name: Tiendas
+  - name: Solicitudes
+  - name: Categorías
+  - name: Cuenta
+paths:
+  /categorias:
+    get:
+      tags: [Categorías]
+      summary: Listar las opciones activas del menú principal del bot
+      responses:
+        '200': { description: Opciones con id, título y posibles subopciones }
+  /solicitudes:
+    get:
+      tags: [Solicitudes]
+      summary: Ver las solicitudes de la cuenta autenticada
+      security: [{ CustomerBearer: [] }]
+      parameters:
+        - { name: desde, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+      responses:
+        '200': { description: Solicitudes del usuario con canal de origen }
+        '401': { description: Se requiere sesión de cuenta }
+    post:
+      tags: [Solicitudes]
+      summary: Guardar una solicitud comercial en la matriz compartida
+      security: [{ CustomerBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operacion_tipo, canal, detalles]
+              properties:
+                operacion_tipo: { type: string }
+                canal: { type: string, enum: [Web, App] }
+                idempotency_key: { type: string, format: uuid }
+                detalles: { type: object, additionalProperties: { type: [string, number, boolean] } }
+      responses:
+        '201': { description: Solicitud guardada y caso de intermediación creado cuando aplica }
+        '400': { description: Datos inválidos }
+        '401': { description: Se requiere sesión de cuenta }
+  /restaurantes/mios:
+    get:
+      tags: [Restaurantes]
+      summary: Ver los restaurantes registrados por la cuenta autenticada
+      security: [{ CustomerBearer: [] }]
+      responses:
+        '200': { description: Restaurantes propios y estado de registro }
+        '401': { description: Se requiere sesión de cuenta }
+  /estado:
+    get:
+      tags: [Chat]
+      summary: Comprobar que la API responde
+      responses:
+        '200': { description: Estado del servicio }
+  /sesion:
+    post:
+      tags: [Chat]
+      summary: Crear una conversación de web o app sobre el motor compartido
+      description: Si se envía el token de cuenta, la sesión queda vinculada al código de esa cuenta.
+      security:
+        - CustomerBearer: []
+        - {}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dispositivo: { type: string, example: Web }
+                push_token: { type: string }
+      responses:
+        '201':
+          description: Sesión creada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  chat_id: { type: integer }
+                  cuenta_vinculada: { type: boolean }
+        '401': { description: Token de cuenta inválido }
+  /mensaje:
+    post:
+      tags: [Chat]
+      summary: Enviar texto, botón o adjunto al mismo flujo del bot
+      security: [{ ChatBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo]
+              properties:
+                tipo: { type: string, enum: [texto, boton, foto, documento, video] }
+                valor: { type: string }
+                archivo:
+                  type: object
+                  properties:
+                    nombre: { type: string }
+                    mime: { type: string }
+                    b64: { type: string }
+      responses:
+        '200': { description: Respuesta inmediata del flujo y eventos generados }
+        '400': { description: Entrada inválida }
+        '401': { description: Sesión de chat inválida }
+  /mensajes:
+    get:
+      tags: [Chat]
+      summary: Leer respuestas, botones y avisos nuevos
+      security: [{ ChatBearer: [] }]
+      parameters:
+        - { name: desde, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200': { description: Eventos ordenados por id }
+  /archivo/{id}:
+    get:
+      tags: [Chat]
+      summary: Descargar un archivo enviado a esta conversación
+      security: [{ ChatBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Archivo de la sesión }
+        '404': { description: Archivo no disponible para esta sesión }
+  /restaurantes/categorias:
+    get:
+      tags: [Restaurantes]
+      summary: Categorías gastronómicas disponibles
+      responses:
+        '200': { description: Lista en items con id, slug, nombre y emoji }
+  /restaurantes:
+    get:
+      tags: [Restaurantes]
+      summary: Buscar restaurantes publicados
+      parameters:
+        - { name: ciudad, in: query, schema: { type: string } }
+        - { name: codigo_municipio, in: query, description: Código DIVIPOLA de cinco dígitos para filtrar un municipio sin ambigüedad, schema: { type: string, pattern: '^\d{5}$' } }
+        - { name: categoria, in: query, schema: { type: string } }
+        - { name: busqueda, in: query, schema: { type: string } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: Lista en items; campos en español como nombre, ciudad, categoria y logo_url }
+  /restaurantes/{id}/menu:
+    get:
+      tags: [Restaurantes]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Restaurante y categorías con productos activos }
+        '404': { description: Restaurante no encontrado }
+  /restaurantes/{id}/logo:
+    get:
+      tags: [Restaurantes]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Logo público del restaurante }
+        '404': { description: Imagen no disponible }
+  /restaurantes/categorias/{id}/foto:
+    get:
+      tags: [Restaurantes]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Foto de categoría publicada }
+        '404': { description: Imagen no disponible }
+  /restaurantes/productos/{id}/foto:
+    get:
+      tags: [Restaurantes]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Foto de producto activo }
+        '404': { description: Imagen no disponible }
+  /tiendas:
+    get:
+      tags: [Tiendas]
+      summary: Buscar productos aprobados de tiendas activas
+      parameters:
+        - { name: ciudad, in: query, schema: { type: string } }
+        - { name: codigo_municipio, in: query, description: Código DIVIPOLA de cinco dígitos para filtrar un municipio sin ambigüedad, schema: { type: string, pattern: '^\d{5}$' } }
+        - { name: tipo, in: query, schema: { type: string } }
+        - { name: zona, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Lista en items sin datos privados de contacto }
+    post:
+      tags: [Restaurantes]
+      summary: Registrar un restaurante desde la web o app
+      security: [{ CustomerBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, codigo_municipio, categoria_slug, logo, documento, documento_tipo]
+              properties:
+                nombre: { type: string }
+                descripcion: { type: string }
+                codigo_municipio: { type: string, pattern: '^\d{5}$' }
+                categoria_slug: { type: string }
+                zona: { type: string }
+                horario: { type: string }
+                modalidad_entrega: { type: string }
+                documento_tipo: { type: string, enum: [RUT, Cámara de Comercio] }
+                logo: { $ref: '#/components/schemas/Base64File' }
+                documento: { $ref: '#/components/schemas/Base64File' }
+      responses:
+        '201': { description: Restaurante registrado y visible en el catálogo compartido }
+        '400': { description: Campos o documentos inválidos }
+        '401': { description: Se requiere sesión de cuenta }
+  /ubicaciones/municipios:
+    get:
+      tags: [Cuenta]
+      summary: Buscar municipios del catálogo DIVIPOLA compartido
+      description: >-
+        Devuelve municipios con sus códigos oficiales y etiquetas municipio-departamento.
+        Fuente: DANE, DIVIPOLA - Códigos municipios, corte 30 de diciembre de 2024.
+        Licencia CC BY-SA 4.0. El catálogo incluye 1.122 municipios y no incluye
+        centros poblados.
+      parameters:
+        - { name: buscar, in: query, schema: { type: string } }
+        - { name: limite, in: query, schema: { type: integer, minimum: 1, maximum: 2000, default: 2000 } }
+      responses:
+        '200': { description: Catálogo en items con codigo, municipio, departamento y etiqueta; también incluye fuente, version y licencia }
+        '400': { description: Límite inválido }
+  /tiendas/productos/{id}/foto:
+    get:
+      tags: [Tiendas]
+      summary: Foto de un producto publicado
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Imagen del producto aprobado }
+        '404': { description: Foto no disponible o producto no publicado }
+  /app/terms:
+    get:
+      tags: [Cuenta]
+      responses:
+        '200': { description: Términos vigentes y versión }
+  /app/login:
+    post:
+      tags: [Cuenta]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo, contrasena]
+              properties:
+                codigo: { type: string }
+                contrasena: { type: string, format: password }
+      responses:
+        '200': { description: Sesión de cliente }
+        '401': { description: Credenciales inválidas }
+  /app/signup:
+    post:
+      tags: [Cuenta]
+      summary: Solicitar una cuenta nueva con verificación
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string }
+                correo: { type: string, format: email }
+                telefono: { type: string }
+                fecha_nacimiento: { type: string, format: date }
+                contrasena: { type: string, format: password }
+                confirmacion: { type: string, format: password }
+                confirma_mayoria_edad: { type: boolean }
+                acepta_terminos: { type: boolean }
+                autoriza_datos: { type: boolean }
+                terminos_version: { type: string }
+                documento_frontal: { type: string, format: binary }
+                documento_posterior: { type: string, format: binary }
+      responses:
+        '202': { description: Solicitud recibida para revisión }
+  /app/register:
+    post:
+      tags: [Cuenta]
+      summary: Solicitar vinculación de código existente
+      responses:
+        '202': { description: Solicitud de vinculación recibida }
+  /app/me:
+    get:
+      tags: [Cuenta]
+      security: [{ CustomerBearer: [] }]
+      responses:
+        '200': { description: Perfil del cliente autenticado }
+  /app/logout:
+    post:
+      tags: [Cuenta]
+      security: [{ CustomerBearer: [] }]
+      responses:
+        '200': { description: Sesión cerrada }
+components:
+  schemas:
+    Base64File:
+      type: object
+      required: [mime, b64]
+      properties:
+        mime: { type: string, enum: [image/jpeg, image/png, image/webp, application/pdf] }
+        b64: { type: string, contentEncoding: base64 }
+  securitySchemes:
+    CustomerBearer: { type: http, scheme: bearer }
+    ChatBearer: { type: http, scheme: bearer }

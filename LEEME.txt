@@ -1,0 +1,5 @@
+CORRECCIÓN: la pantalla ya no salta ni borra lo que escribes (Responder al cliente, código del vendedor, necesidad a trasladar).
+Reemplaza crm.html y crm.js en la carpeta de la página y sube a git.
+Después, en el navegador, recarga SIN caché: Ctrl+Shift+R (o Ctrl+F5). El crm.html ahora llama crm.js?v=20261129 para que el navegador no use la versión vieja.
+Si usas Cloudflare u otro CDN, purga la caché de crm.js y crm.html.
+Prueba hecha: escribí en la caja de respuesta, llegó un mensaje nuevo mientras escribía y el texto, el cursor y la posición de la pantalla se mantuvieron.

@@ -1,0 +1,48 @@
+{
+  "name": "circula-web",
+  "version": "1.0.0",
+  "description": "CIRCULA - Plataforma Web de Restaurantes con Agente Automático",
+  "main": "app.js",
+  "type": "commonjs",
+  "scripts": {
+    "agent:check": "node scripts/maintenance.js check",
+    "agent:run": "node scripts/maintenance.js run",
+    "agent:start": "pm2 start scripts/maintenance.js --name 'circula-agent' -- run",
+    "agent:stop": "pm2 stop circula-agent",
+    "agent:restart": "pm2 restart circula-agent",
+    "agent:logs": "pm2 logs circula-agent",
+    "agent:status": "node scripts/agent.js status",
+    "agent:dashboard": "node scripts/agent.js dashboard",
+    "sync:check": "node scripts/sync-manager.js check",
+    "sync:verify": "node scripts/sync-manager.js verify",
+    "sync:autofix": "node scripts/sync-manager.js autofix",
+    "validate:endpoints": "node scripts/validate-endpoints.js",
+    "validate:endpoints:json": "node scripts/validate-endpoints.js -- --json",
+    "logs:view": "node scripts/agent.js logs",
+    "logs:tail": "tail -f logs/agent-*.log",
+    "reports:list": "node scripts/agent.js reports",
+    "help": "node scripts/agent.js help",
+    "test": "npm run agent:check",
+    "dev": "echo 'Development mode: use npm run agent:run for monitoring'"
+  },
+  "keywords": [
+    "circula",
+    "restaurantes",
+    "web",
+    "monitoring",
+    "automation"
+  ],
+  "author": "CIRCULA Team",
+  "license": "ISC",
+  "dependencies": {},
+  "devDependencies": {
+    "pm2": "^5.13.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/circulamarket/circula-web"
+  }
+}
