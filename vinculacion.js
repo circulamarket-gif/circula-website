@@ -7,6 +7,8 @@
   const NOMBRES = { telegram: 'Telegram', whatsapp: 'WhatsApp' };
   let temporizador = null, sondeo = null, vence = 0;
 
+  function parar() { clearInterval(temporizador); clearInterval(sondeo); temporizador = sondeo = null; }
+
   const token = () => { try { return sessionStorage.getItem('circula_access_token'); } catch (_) { return null; } };
 
   async function llamar(ruta, metodo, cuerpo) {
@@ -64,8 +66,6 @@
         if (caja.childNodes.length && canales.every(c => c.vinculado)) { parar(); caja.replaceChildren(); }
       } catch (e) { estado.textContent = e.message; }
     }
-
-    function parar() { clearInterval(temporizador); clearInterval(sondeo); temporizador = sondeo = null; }
 
     function mostrar(r) {
       parar();
