@@ -50,6 +50,7 @@
         <button data-tab="embajadores" data-permission="gestionar_embajadores">Embajadores</button>
         <button data-tab="salas" data-any="ver_casos_todos,ver_casos_propios">Salas y coincidencias</button>
         <button data-tab="contabilidad" data-any="finance.view_transactions,finance.view_payroll">Contabilidad</button>
+        <button data-tab="clientes" data-permission="clientes.ver">Clientes</button>
         <button data-tab="buzon" data-permission="ver_buzon">Buzón de usuarios</button>
         <button data-tab="permisos" data-role="superadministrador">Permisos</button>
       </nav>
@@ -76,7 +77,7 @@
       <section id="tab-usuarios" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">ACCESOS</p><h1>Crear usuario interno</h1><p class="muted">La contraseña se guarda protegida. El servidor decide los permisos de cada cuenta.</p></div></div>
         <form id="create-user-form" class="panel form-grid">
-          <label style="grid-column:1/-1">Código CIRCULA de la persona <small>Opcional. Si ya tiene cuenta, escribe su código (CIRC-000123): se traen y asocian los datos de su registro.</small><input name="codigo_circula" id="cu-codigo" placeholder="CIRC-000123" maxlength="20" autocomplete="off"><small id="cu-codigo-msg" class="muted"></small></label>
+          <label style="grid-column:1/-1">Código CIRCULA de la persona <small>Opcional. Si ya tiene cuenta, escribe su código (CIRC-000123): se traen y asocian los datos de su registro.</small><input name="codigo_circula" id="cu-codigo" placeholder="CIRC-10010" maxlength="20" autocomplete="off"><small id="cu-codigo-msg" class="muted"></small></label>
           <label>Nombre completo<input name="nombre" maxlength="120"></label>
           <label>Correo de acceso<input name="email" type="email" maxlength="200"></label>
           <label>Rol<select name="rol" required><option value="broker">Broker</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option><option value="contabilidad">Contabilidad</option><option value="manager_general">Manager general</option><option value="tecnico_inspector">Técnico inspector</option><option value="logistica">Logística</option></select></label>
@@ -95,7 +96,7 @@
       </section>
       <section id="tab-embajadores" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">PROGRAMA DE EMBAJADORES</p><h1>Embajadores</h1><p class="muted">Crea Embajadores, revisa si completaron datos y contrato, y liquida cada mes.</p></div><button id="refresh-emb" class="button subtle">Actualizar</button></div>
-        <form id="emb-form" class="panel form-grid"><label>Código CIRCULA del nuevo Embajador<input name="codigo_circula" placeholder="CIRC-000123" required maxlength="20"></label><div class="form-actions"><button class="button primary">Crear Embajador</button><span id="emb-message" class="muted"></span></div></form>
+        <form id="emb-form" class="panel form-grid"><label>Código CIRCULA del nuevo Embajador<input name="codigo_circula" placeholder="CIRC-10010" required maxlength="20"></label><div class="form-actions"><button class="button primary">Crear Embajador</button><span id="emb-message" class="muted"></span></div></form>
         <div class="panel table-wrap"><h2>Embajadores</h2><table><thead><tr><th>Código</th><th>Nombre</th><th>Estado</th><th>Contrato</th><th>Falta</th><th>Vinculados</th><th>Ventas del mes</th><th></th></tr></thead><tbody id="emb-rows"></tbody></table></div>
         <div class="panel"><h2>Liquidación mensual</h2><div class="inline"><input id="liq-periodo" placeholder="2026-11" maxlength="7"><button id="liq-ver" class="button subtle" type="button">Ver liquidación</button><button id="liq-cerrar" class="button primary" type="button" hidden>Cerrar mes (superadmin)</button></div><p id="liq-message" class="muted"></p><div id="liq-result" class="table-wrap"></div></div>
         <div id="emb-config-panel" class="panel" hidden><h2>Reglas del programa (superadmin)</h2><div id="emb-config"></div></div>
@@ -119,6 +120,24 @@
           <form id="bv-form" class="panel form-grid" hidden><label>Categoría<input name="categoria" placeholder="precio_objecion" required maxlength="40"></label><label>Cuando la persona dice…<input name="situacion" maxlength="300"></label><label style="grid-column:1/-1">Respuesta<textarea name="texto" required maxlength="700" rows="3"></textarea></label><div class="form-actions"><button class="button primary">Agregar respuesta aprobada</button><span id="bv-msg" class="muted"></span></div></form>
         </div>
       </section>
+      <section id="tab-clientes" class="tab-panel" hidden>
+        <div class="page-heading"><div><p class="eyebrow">CLIENTES</p><h1>Panel de clientes</h1><p class="muted">Busca por código, nombre, correo o teléfono. Lo que puedes cambiar depende de tu rol.</p></div><button id="cl-refresh" class="button subtle">Actualizar alertas</button></div>
+        <form id="cl-form" class="panel inline"><input id="cl-q" placeholder="CIRC-10010, nombre, correo o teléfono" minlength="2" required style="flex:1"><button class="button primary">Buscar</button></form>
+        <div class="workspace"><div id="cl-list" class="case-list panel"></div><article id="cl-detail" class="panel detail"><p class="empty">Busca un cliente para ver su ficha.</p></article></div>
+        <div class="panel" id="cl-alertas-panel"><h2>Alertas abiertas</h2><div id="cl-alertas" class="case-list"></div></div>
+        <div class="panel" id="cl-manual-panel" hidden><h2>Crear código manual</h2><p id="cl-manual-info" class="muted"></p>
+          <form id="cl-manual-form" class="form-grid">
+            <label>Número del código<input name="numero" inputmode="numeric" placeholder="7" required></label>
+            <label>Nombre<input name="nombre" maxlength="80" required></label>
+            <label>Correo (opcional)<input name="correo" type="email"></label>
+            <label>Teléfono (opcional)<input name="telefono" inputmode="tel"></label>
+            <label>ID de Telegram (opcional)<input name="telegram_id" inputmode="numeric"></label>
+            <label>WhatsApp con código de país (opcional)<input name="whatsapp" inputmode="tel"></label>
+            <label>Plan inicial<select name="plan"><option>Gratis</option><option>Inicial</option><option>Medio</option><option>Premium</option></select></label>
+            <label>Motivo<input name="motivo" maxlength="200" placeholder="prueba, cliente preferencial…" required></label>
+            <div class="form-actions"><button class="button primary">Crear código</button><span id="cl-manual-msg" class="muted"></span></div>
+          </form></div>
+      </section>
       <section id="tab-buzon" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">COMUNICACIÓN INTERNA</p><h1>Buzón de usuarios</h1><p class="muted">Responde consultas dirigidas al equipo coordinador.</p></div><button id="refresh-inbox" class="button subtle">Actualizar</button></div>
         <div class="workspace"><div id="inbox-list" class="case-list panel"></div><article id="inbox-detail" class="panel detail"><p class="empty">Elige una conversación.</p></article></div>
@@ -133,7 +152,6 @@
   <div id="drawer-bg" class="drawer-bg" hidden></div>
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
-  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261129"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script>
-  <script src="cobertura.js">
+  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261129"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261205"></script>
 </body>
 </html>
