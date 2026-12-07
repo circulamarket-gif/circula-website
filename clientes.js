@@ -106,8 +106,8 @@
         const fecha = campo('Fecha de la notaría', 'date'), notaria = campo('Notaría (número y ciudad)');
         const pdf = node('input'); pdf.type = 'file'; pdf.accept = 'application/pdf';
         const ok2 = node('input'); ok2.type = 'checkbox';
-        const l2 = node('label', undefined, 'inline'); l2.append(ok2, node('span', ' Revisé: documento firmado, huella autenticada y sello de notaría (máx. 30 días)'));
-        det.append(node('p', 'PDF con documento firmado y huella autenticada por notaría. Solo es válido si tiene máximo 30 días.', 'muted'), fila(fecha, notaria), fila(pdf), l2,
+        const l2 = node('label', undefined, 'inline'); l2.append(ok2, node('span', ' Revisé: documento por AMBAS caras (el sello va atrás), firmado, con huella autenticada y sello de notaría (máx. 30 días)'));
+        det.append(node('p', 'PDF con el documento por ambas caras, firmado y con huella autenticada por notaría. Solo es válido si tiene máximo 30 días.', 'muted'), fila(fecha, notaria), fila(pdf), l2,
           button('Guardar PDF y continuar', () => {
             const f = pdf.files[0]; if (!f) { message('Elige el PDF.'); return; }
             const lector = new FileReader();
@@ -119,6 +119,79 @@
       const listo = s.via === 'notarial' || (p.documento && p.pregunta !== 'pendiente' && p.codigo === 'ok');
       partes.push(fila(
         button('Aplicar cambio de correo', () => { if (confirm(`¿Cambiar el correo a ${s.correo_nuevo}? Se cerrarán las sesiones del cliente.`)) ir(`${base}/aplicar`, {}, '✅ Correo cambiado.'); }, 'button' + (listo ? '' : ' subtle')),
+        button('Cancelar solicitud', () => ir(`${base}/cancelar`, { motivo: 'Cancelado por el equipo' }, 'Solicitud cancelada.'), 'button subtle')));
+      cuerpo.replaceChildren(...partes);
+    }
+    await pintar();
+    return cont;
+  }
+
+  // ---- Cambio de celular y de WhatsApp/Telegram verificado ----
+  async function celularPanel(codigo) {
+    const cont = node('div'); cont.append(node('h3', 'Cambiar celular y WhatsApp/Telegram (cliente que perdió su número)'));
+    const cuerpo = node('div'); cont.append(cuerpo); cont.style.marginTop = '14px';
+    const ir = async (ruta, body, ok) => {
+      try { await api(ruta, { method: 'POST', body: body || {} }); if (ok) message(ok); await pintar(); if (ok && /aplicar/.test(ruta)) ficha(codigo); }
+      catch (e) { message(e.message); }
+    };
+    const fila = (...x) => { const d = node('div', undefined, 'inline'); d.append(...x); return d; };
+    const campo = (ph, tipo) => { const i = node('input'); i.placeholder = ph; if (tipo) i.type = tipo; i.style.flex = '1'; return i; };
+    async function pintar() {
+      let d;
+      try { d = await api(`/crm/clientes/${codigo}/celular`); } catch (e) { cuerpo.replaceChildren(node('p', e.message, 'muted')); return; }
+      const s = d.solicitud;
+      if (!s) {
+        const nuevo = campo('Celular nuevo con indicativo (ej. 573001234567)'), motivo = campo('Motivo (queda en el historial)'); motivo.maxLength = 300;
+        const canal = node('select'); [['whatsapp', 'Reemplazar WhatsApp'], ['telegram', 'Reemplazar Telegram'], ['ninguno', 'No quitar ningún chat']].forEach(([v, t]) => { const o = node('option', t); o.value = v; canal.append(o); });
+        cuerpo.replaceChildren(
+          node('p', `Celular actual: ${d.telefono_actual} · Chats vinculados: ${d.canales.join(', ') || 'ninguno'} · Correo: ${d.tiene_correo ? d.correo : 'no tiene'}`, 'muted'),
+          fila(nuevo, canal), fila(motivo, button('Iniciar cambio', () => ir(`/crm/clientes/${codigo}/celular`, { telefono_nuevo: nuevo.value, canal_reemplazar: canal.value, motivo: motivo.value }, 'Solicitud abierta.'), 'button subtle')));
+        return;
+      }
+      const p = s.pasos, base = `/crm/cambios-celular/${s.id}`;
+      const marca = (ok) => ok ? '✅' : '⬜';
+      const partes = [node('p', `Celular ${s.telefono_anterior || '—'} → ${s.telefono_nuevo} · chat a reemplazar: ${s.canal_reemplazar} · abierto por ${s.creado_por} · ${s.creado}`)];
+      if (s.via === 'notarial') {
+        partes.push(node('p', `📄 Vía notarial · ${s.notaria_numero} · fecha ${s.notaria_fecha} · PDF guardado. Revisa y aplica. El cliente deberá vincular su chat nuevo desde «Mi cuenta».`, 'notice'));
+      } else {
+        const ck = node('input'); ck.type = 'checkbox';
+        const lbl = node('label', undefined, 'inline'); lbl.append(ck, node('span', ' Comparé el documento que envió el cliente con el que está registrado y COINCIDEN'));
+        partes.push(node('h4', `${marca(p.documento)} 1. Documento`));
+        if (!p.documento) partes.push(fila(lbl, button('Confirmar documento', () => ir(`${base}/documento`, { coincide: ck.checked }, 'Documento confirmado.'), 'button subtle')));
+        partes.push(node('h4', `${p.pregunta === 'ok' ? '✅' : p.pregunta === 'omitida' ? '➖' : '⬜'} 2. Pregunta de seguridad${p.pregunta === 'omitida' ? ' (cuenta antigua sin pregunta)' : ''}`));
+        if (p.documento && p.pregunta === 'pendiente') {
+          const r = campo('Respuesta que da el cliente');
+          partes.push(node('p', s.pregunta ? `Pregunta: ${s.pregunta}` : 'Esta cuenta no tiene pregunta guardada.', 'muted'),
+            fila(r, button('Verificar', () => ir(`${base}/pregunta`, { respuesta: r.value }, 'Verificado.'), 'button subtle')));
+        }
+        const est = { pendiente: '⬜', enviado: '📨', vencido: '⌛', ok: '✅' }[p.codigo] || '⬜';
+        partes.push(node('h4', `${est} 3. Código de seguridad${s.destino ? ' (enviado por ' + (s.destino === 'correo' ? 'correo' : 'chat') + ')' : ''}`));
+        if (p.documento && p.pregunta !== 'pendiente' && p.codigo !== 'ok') {
+          partes.push(node('p', p.codigo === 'enviado'
+            ? 'Código enviado. El cliente debe escribirlo en el bot desde su CHAT NUEVO (así queda vinculado). Vence en 10 minutos.'
+            : 'Elige a dónde llega el código: al correo registrado o al otro chat que el cliente aún conserve. Luego lo escribe en el bot, desde su chat nuevo.', 'muted'),
+            fila(button('Enviar al correo', () => ir(`${base}/codigo`, { destino: 'correo' }, 'Código enviado al correo.'), 'button subtle'),
+                 button('Enviar al otro chat', () => ir(`${base}/codigo`, { destino: 'canal' }, 'Código enviado al chat.'), 'button subtle'),
+                 button('Actualizar estado', pintar, 'button subtle')));
+        }
+        if (p.codigo === 'ok') partes.push(node('p', s.chat_nuevo_verificado ? `Chat nuevo verificado (${s.chat_nuevo_verificado}): quedará vinculado al aplicar.` : 'Código verificado desde un chat ya vinculado: el cliente deberá vincular su chat nuevo desde «Mi cuenta».', 'muted'));
+        const det = node('details'); det.append(node('summary', 'El cliente no conserva ni el correo ni ningún chat → vía notarial'));
+        const fecha = campo('Fecha de la notaría', 'date'), notaria = campo('Notaría (número y ciudad)');
+        const pdf = node('input'); pdf.type = 'file'; pdf.accept = 'application/pdf';
+        const ok2 = node('input'); ok2.type = 'checkbox';
+        const l2 = node('label', undefined, 'inline'); l2.append(ok2, node('span', ' Revisé: documento por AMBAS caras (el sello va atrás), firmado, con huella autenticada y sello de notaría (máx. 30 días)'));
+        det.append(node('p', 'PDF con el documento por ambas caras, firmado y con huella autenticada por notaría. Solo es válido si tiene máximo 30 días.', 'muted'), fila(fecha, notaria), fila(pdf), l2,
+          button('Guardar PDF y continuar', () => {
+            const f = pdf.files[0]; if (!f) { message('Elige el PDF.'); return; }
+            const lector = new FileReader();
+            lector.onload = () => ir(`${base}/notarial`, { fecha_notaria: fecha.value, notaria: notaria.value, pdf_base64: lector.result, confirmo: ok2.checked }, 'PDF guardado.');
+            lector.readAsDataURL(f);
+          }, 'button subtle'));
+        partes.push(det);
+      }
+      const listo = s.via === 'notarial' || (p.documento && p.pregunta !== 'pendiente' && p.codigo === 'ok');
+      partes.push(fila(
+        button('Aplicar cambio de celular', () => { if (confirm(`¿Cambiar el celular a ${s.telefono_nuevo}? Se cerrarán las sesiones del cliente.`)) ir(`${base}/aplicar`, {}, '✅ Celular cambiado.'); }, 'button' + (listo ? '' : ' subtle')),
         button('Cancelar solicitud', () => ir(`${base}/cancelar`, { motivo: 'Cancelado por el equipo' }, 'Solicitud cancelada.'), 'button subtle')));
       cuerpo.replaceChildren(...partes);
     }
@@ -153,6 +226,7 @@
       if (pu.notas) acc.append(formAccion(codigo, 'Guardar nota', 'nota', 'Nota guardada.', { soloTexto: true }));
       if (acc.childElementCount > 1) box.append(acc); else box.append(seccion('Acciones', linea('Tu rol solo puede consultar esta ficha.')));
       if (pu.cambiar_correo) box.append(await correoPanel(codigo));
+      if (pu.cambiar_celular) box.append(await celularPanel(codigo));
       box.append(seccion('Notas internas', ...((f.notas || []).length ? f.notas.map(n => linea(`${n.fecha} · ${n.actor}: ${n.detalle}`)) : [linea('—')])));
       box.append(seccion('Historial de cambios', ...((f.movimientos || []).length ? f.movimientos.map(n => linea(`${n.fecha} · ${n.actor} · ${n.tipo} · ${n.detalle}`)) : [linea('—')])));
     } catch (e) { message(e.message); }
