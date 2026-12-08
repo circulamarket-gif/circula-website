@@ -73,7 +73,7 @@
       </section>
       <section id="tab-equipo" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">COORDINACIÓN</p><h1>Equipo</h1><p class="muted">Disponibilidad del personal y brokers.</p></div><button id="refresh-team" class="button subtle">Actualizar</button></div>
-        <div class="panel table-wrap"><table><thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>Última actualización</th></tr></thead><tbody id="team-rows"></tbody></table></div>
+        <div class="panel table-wrap"><table><thead><tr><th>Nombre</th><th>Código de equipo</th><th>Rol</th><th>Estado</th><th>Última actualización</th></tr></thead><tbody id="team-rows"></tbody></table></div>
       </section>
       <section id="tab-usuarios" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">ACCESOS</p><h1>Crear usuario interno</h1><p class="muted">La contraseña se guarda protegida. El servidor decide los permisos de cada cuenta.</p></div></div>
@@ -82,12 +82,13 @@
           <label>Nombre completo<input name="nombre" maxlength="120"></label>
           <label>Correo de acceso<input name="email" type="email" maxlength="200"></label>
           <label>Rol<select name="rol" required><option value="broker">Broker</option><option value="coordinador">Coordinador</option><option value="administrador">Administrador</option><option value="contabilidad">Contabilidad</option><option value="manager_general">Manager general</option><option value="tecnico_inspector">Técnico inspector</option><option value="logistica">Logística</option></select></label>
-          <label>Contraseña inicial<input name="contrasena" type="password" minlength="12" required autocomplete="new-password"><small>Mínimo 12 caracteres; entrégala al usuario por un medio privado.</small></label>
+          <label>Contraseña temporal <small>Opcional. Si la dejas vacía, el sistema crea una y te la muestra una sola vez. En su primer ingreso la persona deberá cambiarla.</small><input name="contrasena" type="password" minlength="12" autocomplete="new-password"></label>
+          <label class="check"><input name="asignar_codigo_equipo" type="checkbox" value="1"> Asignarle un código de equipo libre (CIRC-NNNNN) <small>Solo si tienes el permiso. Es solo para entrar al CRM, no es una cuenta de cliente.</small></label>
           <label>Telegram ID <small>Opcional para enlazar el canal del bot.</small><input name="telegram_id" inputmode="numeric"></label>
           <label>WhatsApp del personal <small>Opcional, solo dígitos y código de país.</small><input name="whatsapp" inputmode="tel"></label>
           <div class="form-actions"><button class="button primary">Crear acceso</button><span id="create-user-message" class="muted"></span></div>
         </form>
-        <div class="panel table-wrap"><h2>Directorio de usuarios</h2><p class="muted">Haz clic en un nombre para ver y ajustar sus permisos.</p><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody id="user-rows"></tbody></table></div>
+        <div class="panel table-wrap"><h2>Directorio de usuarios</h2><p class="muted">Haz clic en un nombre para ver y ajustar sus permisos.</p><table><thead><tr><th>Nombre</th><th>Correo</th><th>Código de equipo</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody id="user-rows"></tbody></table></div>
         <div id="audit-panel" class="panel" hidden><h2>Auditoría de permisos</h2><div id="audit-list" class="case-list"></div></div>
       </section>
       <section id="tab-contabilidad" class="tab-panel" hidden>
@@ -164,6 +165,6 @@
   <div id="drawer-bg" class="drawer-bg" hidden></div>
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
-  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261207"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script>
+  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261208"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
 </body>
 </html>

@@ -41,6 +41,7 @@
   }
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   function showApp(user, permissions = []) {
+    if (user.debe_cambiar_clave && window.eqForzarCambio) { window.eqForzarCambio(user, permissions); return; }
     state.user = user; state.permissions = new Set(permissions);
     $('#login-card').hidden = true; $('#crm-app').hidden = false; setTimeout(() => loadSecurity(), 0);
     $('#staff-name').textContent = user.nombre; $('#staff-role').textContent = roleName[user.rol] || user.rol;
@@ -173,7 +174,7 @@
   async function refreshTeam() {
     try {
       const data=await api('/crm/personal');state.team=data.items||[];
-      $('#team-rows').replaceChildren(...state.team.map(p=>{const tr=node('tr');[p.nombre,roleName[p.rol]||p.rol,statusName[p.estado]||p.estado,p.actualizado||'—'].forEach(v=>tr.append(node('td',v)));return tr;}));
+      $('#team-rows').replaceChildren(...state.team.map(p=>{const tr=node('tr');[p.nombre,p.codigo_equipo||'—',roleName[p.rol]||p.rol,statusName[p.estado]||p.estado,p.actualizado||'—'].forEach(v=>tr.append(node('td',v)));return tr;}));
       $('#team-count').textContent=state.team.filter(p=>p.rol==='broker').length;
     } catch(error){message(error.message);}
   }
@@ -184,10 +185,15 @@
         const tr=node('tr');
         const td=node('td');const b=button(p.nombre,()=>openDrawer(p.id),'link-button');td.append(b);
         if(p.excepciones)td.append(node('small',` · ${p.excepciones} excepción(es)`));
-        tr.append(td,node('td',p.email||'—'),node('td',roleName[p.rol]||p.rol),node('td',p.activo===false?'Suspendido':(statusName[p.estado]||p.estado||'—')));
+        tr.append(td,node('td',p.email||'—'),node('td',p.codigo_equipo||'—'),node('td',roleName[p.rol]||p.rol),node('td',p.activo===false?'Suspendido':(statusName[p.estado]||p.estado||'—')));
         const acc=node('td');
         if(data.puede_suspender&&p.activo!==false&&p.editable)acc.append(button('Suspender',async()=>{if(!confirm('¿Suspender a '+p.nombre+'?'))return;try{await api(`/crm/usuarios/${p.id}/desactivar`,{method:'POST',body:{}});refreshUsers();}catch(e){message(e.message);}}));
         if(['superadministrador','manager_general'].includes(state.user.rol))acc.append(button('Revisar / modificar datos',()=>openFicha(p.id),'button subtle'));
+        if(data.puede_codigos&&p.activo!==false){
+          if(!p.codigo_equipo)acc.append(button('Asignar código de equipo',async()=>{const n=prompt('Número del código (1 a 10009). Déjalo vacío para usar el primero libre:','');if(n===null)return;try{const r=await api(`/crm/usuarios/${p.id}/codigo-equipo`,{method:'POST',body:{numero:n.trim()}});message('Código asignado: '+r.codigo_equipo);refreshUsers();}catch(e){message(e.message);}},'button subtle'));
+          else acc.append(button('Quitar código',async()=>{if(!confirm('¿Quitar el código '+p.codigo_equipo+' a '+p.nombre+'? Quedará libre.'))return;try{await api(`/crm/usuarios/${p.id}/codigo-equipo/quitar`,{method:'POST',body:{}});refreshUsers();}catch(e){message(e.message);}},'button subtle'));
+        }
+        if(p.editable&&p.activo!==false&&p.id!==state.user.id)acc.append(button('Restablecer clave',async()=>{if(!confirm('¿Crear una clave temporal nueva para '+p.nombre+'? Se cerrarán sus sesiones y deberá cambiarla al entrar.'))return;try{const r=await api(`/crm/usuarios/${p.id}/restablecer-clave`,{method:'POST',body:{}});prompt('Clave temporal de '+p.nombre+' (se muestra UNA sola vez). Cópiala y entrégala por un medio privado:',r.clave_temporal);}catch(e){message(e.message);}},'button subtle'));
         tr.append(acc);return tr;
       }));
       $('#audit-panel').hidden=!data.puede_auditar;
@@ -304,7 +310,7 @@
   $$('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.openTab)));
   $('#case-filter').addEventListener('change',()=>refreshCases());$('#refresh-team').addEventListener('click',refreshTeam);$('#refresh-inbox').addEventListener('click',refreshInbox);
   $('#refresh-listings').addEventListener('click',()=>refreshListings());
-  $('#create-user-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));if(d.telegram_id&&!/^\d+$/.test(d.telegram_id)){message('El Telegram ID debe contener solo números.',$('#create-user-message'));return;}try{await api('/crm/usuarios',{method:'POST',body:{...d,telegram_id:d.telegram_id?Number(d.telegram_id):null}});f.reset();message('Usuario creado correctamente.',$('#create-user-message'));refreshUsers();}catch(error){message(error.message,$('#create-user-message'));}});
+  $('#create-user-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));if(d.telegram_id&&!/^\d+$/.test(d.telegram_id)){message('El Telegram ID debe contener solo números.',$('#create-user-message'));return;}try{const r=await api('/crm/usuarios',{method:'POST',body:{...d,asignar_codigo_equipo:!!d.asignar_codigo_equipo,telegram_id:d.telegram_id?Number(d.telegram_id):null}});f.reset();message('Usuario creado correctamente.'+(r.codigo_equipo?' Código de equipo: '+r.codigo_equipo+'.':'')+' Deberá cambiar su contraseña al primer ingreso.',$('#create-user-message'));if(r.clave_temporal)prompt('Clave temporal (se muestra UNA sola vez). Cópiala y entrégala por un medio privado:',r.clave_temporal);refreshUsers();}catch(error){message(error.message,$('#create-user-message'));}});
   $('#permission-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));try{await api('/crm/permisos',{method:'PUT',body:{...d,permitido:d.permitido==='true'}});message('Permiso guardado.',$('#permission-message'));await refreshPermissions();}catch(error){message(error.message,$('#permission-message'));}});
 
   // ---------------- Salas y coincidencias + asesor virtual
@@ -449,6 +455,6 @@
   }
   $('#sec-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));
     try{await api('/crm/mi-pregunta',{method:'POST',body:{...d,pregunta_id:Number(d.pregunta_id)}});f.reset();message('Pregunta de seguridad guardada.',$('#sec-msg'));loadSecurity();}catch(er){message(er.message,$('#sec-msg'));}});
-  window.__crm = { api, node, button, message, $, $$, has, tab, openCase, refreshCases, state };
+  window.__crm = { api, node, button, message, $, $$, has, tab, openCase, refreshCases, state, showApp };
   restore();
 })();
