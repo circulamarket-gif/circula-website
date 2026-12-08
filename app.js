@@ -493,9 +493,11 @@
     $('#download-status').textContent='Beta Android disponible para pruebas. Esta descarga no es la versión publicada en Google Play.';$('#release-version').textContent=apkVersion||'Beta de prueba Android';
   }else if(safeApkUrl){
     const opensDrive=new URL(safeApkUrl).hostname==='drive.google.com';
-    downloadLinks.forEach(link=>{link.href=safeApkUrl;link.removeAttribute('aria-disabled');if(opensDrive){link.removeAttribute('download');link.textContent='Abrir descarga en Google Drive';}else{link.setAttribute('download','');}});
-    $('#download-status').textContent=opensDrive?'Se abrirá Google Drive. Allí pulsa Descargar para guardar CirculaM.apk en tu dispositivo.':'Descarga disponible desde el enlace oficial de CIRCULA.';
+    downloadLinks.forEach(link=>{link.href=safeApkUrl;link.removeAttribute('aria-disabled');if(opensDrive){link.removeAttribute('download');link.textContent='Abrir descarga en Google Drive';}else{link.setAttribute('download','');link.textContent='Descargar app para Android';}});
+    $('#download-status').textContent=opensDrive?'Se abrirá Google Drive. Allí pulsa Descargar para guardar CirculaM.apk en tu dispositivo.':'Descarga directa del archivo oficial de CIRCULA. Al terminar, ábrelo para instalar y permite la instalación si Android lo pide.';
     $('#release-version').textContent=apkVersion||'Versión oficial';
+    // La versión real publicada se lee de la API pública de GitHub (último release) o de un version.json; si no se puede leer, queda el texto de arriba.
+    try{const versionUrl=new URL(String(cfg.appVersionUrl||''),window.location.href);if(versionUrl.protocol==='https:'){fetch(versionUrl.href,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(info=>{if(!info)return;let version='',bytes=0;if(typeof info.tag_name==='string'){const m=info.tag_name.match(/^v(\d+\.\d+\.\d+)/);if(m)version=m[1];const asset=(Array.isArray(info.assets)?info.assets:[]).find(x=>x&&x.name==='app-CirculaM.apk');if(asset)bytes=Number(asset.size)||0;}else if(typeof info.version==='string'){version=info.version;bytes=Number(info.bytes)||0;}if(version)$('#release-version').textContent=`Versión ${version}${bytes>0?` · ${(bytes/1048576).toFixed(1)} MB`:''}`;}).catch(()=>{});}}catch(_){}
   }
   else{downloadLinks.forEach(link=>{link.href='#descargas';link.setAttribute('aria-disabled','true');});}
   $('#store-search-button').addEventListener('click',loadStores);

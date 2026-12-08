@@ -245,8 +245,9 @@
   $('#cl-refresh').addEventListener('click', alertas);
   $('#cl-manual-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.currentTarget));
-    try { const r = await api('/crm/clientes/codigos', { method: 'POST', body: d }); e.currentTarget.reset(); message(`✅ ${r.codigo}: ${r.mensaje}`, $('#cl-manual-msg')); manualInfo(); ficha(r.codigo); }
+    const formulario = e.currentTarget;                    // después de un await, currentTarget ya es null
+    const d = Object.fromEntries(new FormData(formulario));
+    try { const r = await api('/crm/clientes/codigos', { method: 'POST', body: d }); formulario.reset(); message(`✅ ${r.codigo}: ${r.mensaje}`, $('#cl-manual-msg')); manualInfo(); ficha(r.codigo); }
     catch (err) { message(err.message, $('#cl-manual-msg')); }
   });
   document.querySelector('#tabs [data-tab="clientes"]').addEventListener('click', () => { alertas(); manualInfo(); });

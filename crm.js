@@ -102,7 +102,7 @@
     b.append(node('strong', `Caso #${c.id} · ${c.motivo || c.tipo || 'Atención'}`));
     b.append(node('small', `${c.codigo_usuario || 'Usuario'} · ${c.canal || 'Canal'} · ${c.broker_nombre || 'Sin asignar'}`));
     b.append(node('span', c.estado, 'badge'));
-    b.addEventListener('click', () => { state.selectedCase = c.id; openCase(c.id); });
+    b.addEventListener('click', () => { state.selectedCase = c.id; tab('casos'); openCase(c.id); });
     return b;
   }
   async function openCase(id, silent = false) {
@@ -237,10 +237,15 @@
       const d=await api('/crm/embajadores');
       $('#emb-rows').replaceChildren(...(d.items||[]).map(e=>{
         const tr=node('tr');
-        [e.codigo,e.nombre||'—',e.estado,e.contrato_firmado?('Firmado '+(e.contrato_fecha||'').slice(0,10)):'Sin firmar',(e.datos_faltantes||[]).join(', ')||'—',e.vinculados,e.ventas_mes].forEach(v=>tr.append(node('td',v)));
+        [e.codigo,e.nombre||'—',({revision:'En revisión',pendiente:'Pendiente',activo:'Activo',suspendido:'Suspendido'})[e.estado]||e.estado,e.contrato_firmado?('Firmado '+(e.contrato_fecha||'').slice(0,10)):'Sin firmar',(e.motivo_rechazo?('Rechazado: '+e.motivo_rechazo+' · '):'')+((e.datos_faltantes||[]).join(', ')||'—'),e.vinculados,e.ventas_mes].forEach(v=>tr.append(node('td',v)));
         const acc=node('td');
-        if(e.estado==='activo')acc.append(button('Suspender',()=>embEstado(e.codigo,'suspendido')));
-        else acc.append(button(e.estado==='suspendido'?'Reactivar':'Activar',()=>embEstado(e.codigo,'activo')));
+        const puedeRevisar=has('embajadores.aprobar');
+        if(puedeRevisar&&e.rut_cargado)acc.append(button('Ver RUT',()=>verDocEmb(e.codigo,'rut')));
+        if(puedeRevisar&&e.contrato_firmado)acc.append(button('Ver contrato',()=>verDocEmb(e.codigo,'contrato')));
+        const listo=e.contrato_firmado&&!(e.datos_faltantes||[]).length;
+        if((e.estado==='revision'||e.estado==='pendiente')&&listo&&puedeRevisar)acc.append(button('Aprobar',()=>embAprobar(e.codigo),'button primary'),button('Rechazar',()=>embRechazar(e.codigo)));
+        else if(e.estado==='activo')acc.append(button('Suspender',()=>embEstado(e.codigo,'suspendido')));
+        else if(e.estado==='suspendido')acc.append(button('Reactivar',()=>embEstado(e.codigo,'activo')));
         tr.append(acc);return tr;
       }));
       if(!$('#liq-periodo').value){const n=new Date();n.setMonth(n.getMonth()-1);$('#liq-periodo').value=n.toISOString().slice(0,7);}
@@ -249,6 +254,9 @@
       if(state.user?.rol==='superadministrador')loadEmbConfig();
     }catch(e){message(e.message);}
   }
+  async function embAprobar(codigo){if(!confirm('¿Aprobar a '+codigo+' como Embajador? Ya revisaste su RUT y su contrato.'))return;try{await api(`/crm/embajadores/${codigo}/aprobar`,{method:'POST',body:{}});message('✅ Embajador aprobado y avisado.');refreshEmb();}catch(e){message(e.message);}}
+  async function embRechazar(codigo){const motivo=prompt('Motivo del rechazo (lo recibirá el Embajador en su chat):');if(!motivo)return;try{await api(`/crm/embajadores/${codigo}/rechazar`,{method:'POST',body:{motivo}});message('Rechazado: el Embajador recibió el motivo y debe rehacer sus documentos.');refreshEmb();}catch(e){message(e.message);}}
+  async function verDocEmb(codigo,cual){try{const d=await api(`/crm/embajadores/${codigo}/documento/${cual}`);const bin=atob(d.base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:d.tipo}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){message(e.message);}}
   async function embEstado(codigo,estado){try{await api(`/crm/embajadores/${codigo}/estado`,{method:'POST',body:{estado}});message('Estado actualizado.');refreshEmb();}catch(e){message(e.message);}}
   async function verLiq(cerrar){
     const periodo=$('#liq-periodo').value.trim();
@@ -266,7 +274,7 @@
   $('#refresh-emb').addEventListener('click',refreshEmb);
   $('#liq-ver').addEventListener('click',()=>verLiq(false));
   $('#liq-cerrar').addEventListener('click',()=>{if(confirm('Cerrar el mes es definitivo. ¿Continuar?'))verLiq(true);});
-  $('#emb-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));try{const r=await api('/crm/embajadores',{method:'POST',body:d});e.currentTarget.reset();message(`Creado. Queda PENDIENTE hasta que complete datos y firme su contrato. Su enlace de referido: ${r.ref}`,$('#emb-message'));refreshEmb();}catch(err){message(err.message,$('#emb-message'));}});
+  $('#emb-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));try{const r=await api('/crm/embajadores',{method:'POST',body:d});f.reset();message(`Creado. ${r.invitado?'Ya le enviamos la invitación a su chat.':'No tiene chat vinculado: avísale que escriba /embajador en el bot.'} Queda pendiente hasta que complete datos, RUT y contrato; después tú lo revisas y lo apruebas. Su enlace de referido: ${r.ref}`,$('#emb-message'));refreshEmb();}catch(err){message(err.message,$('#emb-message'));}});
   async function refreshPermissions(){
     try{const data=await api('/crm/permisos');const roles=(data.roles||[]).filter(r=>r!=='superadministrador');$('#permission-role').replaceChildren(...roles.map(r=>{const o=node('option',roleName[r]||r);o.value=r;return o;}));const all=[...new Set(Object.values(data.base||{}).flat().filter(x=>x!=='*'))].sort();$('#permission-name').replaceChildren(...all.map(p=>{const o=node('option',p);o.value=p;return o;}));const mat=$('#permission-matrix');mat.replaceChildren(node('h2','Permisos predeterminados'),node('p','El superadministrador mantiene acceso total y no puede ser restringido desde esta matriz.'));for(const [r,perms] of Object.entries(data.base||{})){const row=node('p',undefined,'matrix-row');row.append(node('strong',roleName[r]||r),node('code',perms.join(', ')));mat.append(row);}for(const x of data.cambios||[]){const row=node('p',undefined,'matrix-row');row.append(node('strong',roleName[x.rol]||x.rol),node('code',`${x.permiso}: ${x.permitido?'permitido':'denegado'}`));mat.append(row);}}
     catch(error){message(error.message);}
@@ -288,15 +296,15 @@
     try{state.selectedListing=id;const data=await api('/crm/publicaciones/pendientes');const item=(data.items||[]).find(x=>x.id===id);if(!item)return;const detail=$('#listing-review-detail');detail.replaceChildren(node('h2',item.title),node('p',`${item.type} · ${item.category} · ${item.city||'Ubicación por confirmar'} · Plan ${item.plan}`,'detail-meta'));if(item.description)detail.append(node('p',item.description));detail.append(node('p',`Precio: ${item.price_label||'Consultar'} · Código de cuenta: ${item.cuenta_codigo}`,'muted'));const gallery=node('div',undefined,'review-gallery');state.imageUrls.forEach(url=>URL.revokeObjectURL(url));state.imageUrls=[];for(let n=1;n<=Number(item.image_count||0);n++){const response=await fetch(`${apiBase}/crm/publicaciones/${id}/imagen/${n}`,{headers:{Authorization:`Bearer ${state.token}`}});if(!response.ok)continue;const url=URL.createObjectURL(await response.blob());state.imageUrls.push(url);const image=node('img');image.src=url;image.alt=`Foto ${n} de ${item.title}`;gallery.append(image);}if(gallery.childElementCount)detail.append(gallery);else detail.append(node('p','Esta publicación no tiene fotos para mostrar.','muted'));const reason=node('textarea');reason.maxLength=500;reason.placeholder='Motivo si la rechazas (requerido para rechazar).';const actions=node('div',undefined,'inline');actions.append(button('Aprobar publicación',async()=>{try{await api(`/crm/publicaciones/${id}/decision`,{method:'POST',body:{decision:'aprobar'}});state.selectedListing=null;await refreshListings();detail.replaceChildren(node('p','Publicación aprobada. Ya puede aparecer en las vitrinas.','empty'));}catch(e){message(e.message);}},'button primary'));actions.append(button('Rechazar',async()=>{if(!reason.value.trim()){reason.focus();message('Escribe el motivo del rechazo.');return;}try{await api(`/crm/publicaciones/${id}/decision`,{method:'POST',body:{decision:'rechazar',motivo:reason.value}});state.selectedListing=null;await refreshListings();detail.replaceChildren(node('p','Publicación rechazada y registrada.','empty'));}catch(e){message(e.message);}},'button subtle'));detail.append(reason,actions);}
     catch(error){message(error.message);}
   }
-  $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));message('Verificando acceso…',$('#login-message'));try{const result=await api('/crm/login',{method:'POST',body:data});state.token=result.token;sessionStorage.setItem(tokenKey,state.token);const me=await api('/crm/me');showApp(me.usuario,me.permisos||[]);}catch(error){message(error.message,$('#login-message'));}});
+  $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));message('Verificando acceso…',$('#login-message'));try{const result=await api('/crm/login',{method:'POST',body:data});state.token=result.token;sessionStorage.setItem(tokenKey,state.token);const me=await api('/crm/me');showApp(me.usuario,me.permisos||[]);}catch(error){message(error.message,$('#login-message'));}});
   $('#logout').addEventListener('click',async()=>{try{await api('/crm/logout',{method:'POST',body:{}});}catch(_){}clearInterval(state.timer);state.token='';sessionStorage.removeItem(tokenKey);$('#crm-app').hidden=true;$('#login-card').hidden=false;});
   $('#staff-status').addEventListener('change',async e=>{try{const r=await api('/crm/estado',{method:'POST',body:{estado:e.target.value}});state.user=r.usuario;message(`Estado actualizado: ${statusName[r.usuario.estado]||r.usuario.estado}.`);await refreshDashboard();await refreshTeam();}catch(error){message(error.message);}});
   $$('#tabs [data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
   $$('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.openTab)));
   $('#case-filter').addEventListener('change',()=>refreshCases());$('#refresh-team').addEventListener('click',refreshTeam);$('#refresh-inbox').addEventListener('click',refreshInbox);
   $('#refresh-listings').addEventListener('click',()=>refreshListings());
-  $('#create-user-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));if(d.telegram_id&&!/^\d+$/.test(d.telegram_id)){message('El Telegram ID debe contener solo números.',$('#create-user-message'));return;}try{await api('/crm/usuarios',{method:'POST',body:{...d,telegram_id:d.telegram_id?Number(d.telegram_id):null}});e.currentTarget.reset();message('Usuario creado correctamente.',$('#create-user-message'));refreshUsers();}catch(error){message(error.message,$('#create-user-message'));}});
-  $('#permission-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));try{await api('/crm/permisos',{method:'PUT',body:{...d,permitido:d.permitido==='true'}});message('Permiso guardado.',$('#permission-message'));await refreshPermissions();}catch(error){message(error.message,$('#permission-message'));}});
+  $('#create-user-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));if(d.telegram_id&&!/^\d+$/.test(d.telegram_id)){message('El Telegram ID debe contener solo números.',$('#create-user-message'));return;}try{await api('/crm/usuarios',{method:'POST',body:{...d,telegram_id:d.telegram_id?Number(d.telegram_id):null}});f.reset();message('Usuario creado correctamente.',$('#create-user-message'));refreshUsers();}catch(error){message(error.message,$('#create-user-message'));}});
+  $('#permission-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));try{await api('/crm/permisos',{method:'PUT',body:{...d,permitido:d.permitido==='true'}});message('Permiso guardado.',$('#permission-message'));await refreshPermissions();}catch(error){message(error.message,$('#permission-message'));}});
 
   // ---------------- Salas y coincidencias + asesor virtual
   const sl={sala:null,sub:'salas'};
@@ -375,7 +383,7 @@
   $('#salas-cerradas').addEventListener('change',listSalas);
   $('#coinc-estado').addEventListener('change',listCoinc);
   $('#bv-filtro').addEventListener('change',listBv);
-  $('#bv-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));try{await api('/crm/broker-virtual/biblioteca',{method:'POST',body:d});e.currentTarget.reset();message('Respuesta agregada.',$('#bv-msg'));listBv();}catch(er){message(er.message,$('#bv-msg'));}});
+  $('#bv-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));try{await api('/crm/broker-virtual/biblioteca',{method:'POST',body:d});f.reset();message('Respuesta agregada.',$('#bv-msg'));listBv();}catch(er){message(er.message,$('#bv-msg'));}});
   $$('#salas-subtabs [data-sub]').forEach(b=>b.addEventListener('click',()=>{sl.sub=b.dataset.sub;$$('#salas-subtabs [data-sub]').forEach(x=>x.classList.toggle('selected',x===b));$('#sub-salas').hidden=sl.sub!=='salas';$('#sub-coinc').hidden=sl.sub!=='coinc';$('#sub-bv').hidden=sl.sub!=='bv';refreshSalas();}));
 
   // ---------------- Revisar / modificar datos (solo superadministrador y manager general)
@@ -438,8 +446,8 @@
       $('#sec-estado').textContent=d.configurada?'✅ Ya tienes una pregunta de seguridad. Puedes cambiarla aquí.':'⚠️ Aún no configuras tu pregunta de seguridad. La necesitas para recuperar tu contraseña por correo.';
     }catch(e){$('#sec-card').hidden=true;}
   }
-  $('#sec-form').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));
-    try{await api('/crm/mi-pregunta',{method:'POST',body:{...d,pregunta_id:Number(d.pregunta_id)}});e.currentTarget.reset();message('Pregunta de seguridad guardada.',$('#sec-msg'));loadSecurity();}catch(er){message(er.message,$('#sec-msg'));}});
-  window.__crm = { api, node, button, message, $, $$, has };
+  $('#sec-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));
+    try{await api('/crm/mi-pregunta',{method:'POST',body:{...d,pregunta_id:Number(d.pregunta_id)}});f.reset();message('Pregunta de seguridad guardada.',$('#sec-msg'));loadSecurity();}catch(er){message(er.message,$('#sec-msg'));}});
+  window.__crm = { api, node, button, message, $, $$, has, tab, openCase, refreshCases, state };
   restore();
 })();
