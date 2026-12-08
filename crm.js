@@ -37,6 +37,7 @@
     if (name === 'embajadores') refreshEmb();
     if (name === 'moderacion') refreshListings();
     if (name === 'salas') refreshSalas();
+    if (name === 'historial' && window.hsAbrir) window.hsAbrir();
   }
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   function showApp(user, permissions = []) {

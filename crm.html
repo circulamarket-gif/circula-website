@@ -51,6 +51,7 @@
         <button data-tab="salas" data-any="ver_casos_todos,ver_casos_propios">Salas y coincidencias</button>
         <button data-tab="contabilidad" data-any="finance.view_transactions,finance.view_payroll">Contabilidad</button>
         <button data-tab="clientes" data-permission="clientes.ver">Clientes</button>
+        <button data-tab="historial" data-permission="historial.ver">Historial de casos</button>
         <button data-tab="buzon" data-permission="ver_buzon">Buzón de usuarios</button>
         <button data-tab="permisos" data-role="superadministrador">Permisos</button>
       </nav>
@@ -138,6 +139,17 @@
             <div class="form-actions"><button class="button primary">Crear código</button><span id="cl-manual-msg" class="muted"></span></div>
           </form></div>
       </section>
+      <section id="tab-historial" class="tab-panel" hidden>
+        <div class="page-heading"><div><p class="eyebrow">HISTORIAL</p><h1>Historial de casos</h1><p class="muted">Aprobaciones, rechazos y cambios hechos por el equipo. Cada uno tiene un código CIRC-CASOS y una ficha con el detalle.</p></div></div>
+        <form id="hs-form" class="panel inline">
+          <select id="hs-cat"><option value="">Todas las categorías</option></select>
+          <input id="hs-q" placeholder="CIRC-CASOS…, código de cliente, quién lo aplicó o motivo" style="flex:1">
+          <label>Desde <input id="hs-desde" type="date"></label><label>Hasta <input id="hs-hasta" type="date"></label>
+          <button class="button primary">Buscar</button>
+        </form>
+        <div class="workspace"><div id="hs-list" class="case-list panel"></div><article id="hs-detail" class="panel detail"><p class="empty">Elige un caso para ver su ficha.</p></article></div>
+      </section>
+
       <section id="tab-buzon" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">COMUNICACIÓN INTERNA</p><h1>Buzón de usuarios</h1><p class="muted">Responde consultas dirigidas al equipo coordinador.</p></div><button id="refresh-inbox" class="button subtle">Actualizar</button></div>
         <div class="workspace"><div id="inbox-list" class="case-list panel"></div><article id="inbox-detail" class="panel detail"><p class="empty">Elige una conversación.</p></article></div>
@@ -152,6 +164,6 @@
   <div id="drawer-bg" class="drawer-bg" hidden></div>
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
-  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261207"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script>
+  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261207"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script>
 </body>
 </html>
