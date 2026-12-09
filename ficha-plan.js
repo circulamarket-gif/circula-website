@@ -89,4 +89,20 @@
     window.addEventListener('circula:logout', () => { vista.dataset.fichaPlan = ''; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  // «Ya tengo código»: en las tarjetas que invitan a crear cuenta o iniciar sesión (al tocar un servicio) también se ofrece vincular el código que ya tienes.
+  function agregarYaTengoCodigo() {
+    document.querySelectorAll('.invite-actions').forEach(caja => {
+      if (caja.querySelector('[data-ya-codigo]')) return;
+      const b = el('button', { type: 'button', className: 'button invite-login', textContent: 'Ya tengo código' });
+      b.dataset.yaCodigo = '1';
+      b.addEventListener('click', () => {
+        const ir = document.querySelector('[data-view="cuenta"]'); if (ir) ir.click();
+        const pestana = document.querySelector('[data-auth-tab="link"]'); if (pestana) pestana.click();
+      });
+      caja.append(b);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', agregarYaTengoCodigo); else agregarYaTengoCodigo();
+  // Carga el bloque del Programa de Embajadores (solo se muestra a quien el equipo habilitó como Embajador).
+  try { const e = document.createElement('script'); e.src = 'embajador.js?v=20261209'; e.defer = true; document.head.append(e); } catch (_) { /* no es crítico */ }
 })();
