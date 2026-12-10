@@ -38,6 +38,7 @@
     if (name === 'moderacion') refreshListings();
     if (name === 'salas') refreshSalas();
     if (name === 'historial' && window.hsAbrir) window.hsAbrir();
+    if (name === 'pedidos' && window.pedAbrir) window.pedAbrir();
   }
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   function showApp(user, permissions = []) {

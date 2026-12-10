@@ -15,6 +15,14 @@
     #ms-servicios .ms-item{background:#fff;border:1px solid #d8ebe4;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 8px 24px #17483b10}
     #ms-servicios .ms-item.pendiente{background:#fff8e6;border-color:#f0dca4}
     #ms-servicios h4{margin:0 0 4px} #ms-servicios .ms-falta{margin:8px 0 0;font-weight:700}
+    #ms-estado,#ms-pedidos{margin:18px 0;text-align:left}
+    .ms-barra{display:grid;grid-template-columns:150px 1fr 36px;gap:8px;align-items:center;margin:6px 0;font-size:.92em}
+    .ms-barra i{display:block;height:14px;border-radius:8px;background:#2fbf8f;min-width:3px}
+    .ms-barra i.amarillo{background:#f2b705}.ms-barra i.rojo{background:#e5484d}.ms-barra i.azul{background:#3b82f6}
+    .ms-alerta{background:#eef9f4;border:1px solid #bfe5d6;border-radius:14px;padding:12px;margin-top:10px}
+    .ms-fase{display:flex;align-items:center;gap:8px;margin:6px 0}
+    .ms-punto{width:14px;height:14px;border-radius:50%;background:#c9d3d0;flex:none}
+    .ms-punto.verde{background:#2fbf8f}.ms-punto.amarillo{background:#f2b705}.ms-punto.rojo{background:#e5484d}
     #ms-servicios ul{margin:4px 0 0 18px;padding:0} #ms-servicios .ms-ben{font-size:.9em;color:#33524c}` }));
 
   async function pedir() {
@@ -43,6 +51,39 @@
     return caja;
   }
 
+  async function pedirJson(ruta) {
+    const r = await fetch(base + ruta, { headers: { Authorization: 'Bearer ' + token() } });
+    if (!r.ok) throw new Error('no');
+    return r.json();
+  }
+
+  function dibujarEstado(e) {
+    const sec = el('section', { id: 'ms-estado' }, el('h3', { textContent: 'Estado de tus publicaciones' }));
+    const maximo = Math.max(1, ...e.barras.map(b => b.valor));
+    e.barras.forEach(b => {
+      const barra = el('i', { className: b.color }); barra.style.width = Math.max(3, Math.round(b.valor / maximo * 100)) + '%';
+      sec.append(el('div', { className: 'ms-barra' }, el('span', { textContent: b.etiqueta }), el('div', {}, barra), el('strong', { textContent: String(b.valor) })));
+    });
+    (e.alertas || []).forEach(a => {
+      const caja = el('div', { className: 'ms-alerta' }, el('strong', { textContent: '🔔 ' + a.titulo }), el('p', { textContent: a.texto }));
+      const b = el('button', { type: 'button', className: 'button soft', textContent: a.accion.texto }); b.addEventListener('click', () => irAlAsistente(a.accion.mensaje));
+      caja.append(b); sec.append(caja);
+    });
+    return sec;
+  }
+
+  function dibujarPedidos(items) {
+    const sec = el('section', { id: 'ms-pedidos' }, el('h3', { textContent: 'Estado de tu pedido' }));
+    items.forEach(p => {
+      const caja = el('div', { className: 'ms-item ok' }, el('h4', { textContent: `📦 ${p.codigo} · ${p.descripcion || 'Pedido'} (${p.rol === 'vendedor' ? 'vendes' : 'compras'})` }));
+      if (p.aviso) caja.append(el('p', { textContent: '🟡 ' + p.aviso }));
+      p.fases.forEach(f => caja.append(el('div', { className: 'ms-fase' }, el('span', { className: 'ms-punto ' + f.color }),
+        el('span', { textContent: `${f.nombre}: ${f.texto}${f.motivo ? ' — ' + f.motivo : ''}` }))));
+      sec.append(caja);
+    });
+    return sec;
+  }
+
   async function montar(vista) {
     if (!token() || !vista.querySelector('#logout') || vista.dataset.misesion === '1') return;
     vista.dataset.misesion = '1';
@@ -58,6 +99,9 @@
       (r.items || []).forEach(s => sec.append(tarjeta(s)));
       const solicitudes = vista.querySelector('.account-requests');
       if (solicitudes) solicitudes.after(sec); else vista.append(sec);
+      let ultimo = sec;
+      try { const e = await pedirJson('/app/publicaciones/estado'); if (e.hay_publicaciones && !vista.querySelector('#ms-estado')) { const n = dibujarEstado(e); ultimo.after(n); ultimo = n; } } catch (_) { /* sin gráfica */ }
+      try { const q = await pedirJson('/app/pedidos'); if ((q.items || []).length && !vista.querySelector('#ms-pedidos')) ultimo.after(dibujarPedidos(q.items)); } catch (_) { /* sin pedidos */ }
     } catch (_) { vista.dataset.misesion = ''; }
   }
 
