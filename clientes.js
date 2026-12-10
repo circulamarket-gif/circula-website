@@ -210,6 +210,12 @@
         ...(p.pago_pendiente ? [node('p', '⏳ Tiene un comprobante pendiente de revisión.', 'notice')] : []),
         ...(p.pagos_recientes || []).slice(0, 5).map(x => linea(`${x.plan} · ${x.estado} · ${x.fecha}`))));
       box.append(seccion('Calificación', node('p', f.calificacion.promedio ? `⭐ ${f.calificacion.promedio} (${f.calificacion.total} calificaciones)` : 'Sin calificaciones')));
+      if ((f.servicios || []).length) box.append(seccion('Servicios que usa', ...f.servicios.map(sv => {
+        const d = node('div'); d.style.marginBottom = '8px';
+        d.append(node('strong', `${sv.icono || ''} ${sv.titulo || ''}`), node('p', sv.resumen || ''));
+        (sv.pasos_pendientes || []).forEach(p => d.append(node('p', `⚠️ Falta: ${p}`, 'muted')));
+        return d;
+      })));
       box.append(seccion('Actividad',
         linea('Publicaciones: ' + ((f.publicaciones.por_tipo || []).map(x => `${x.tipo} ${x.estado} ×${x.cantidad}`).join(' · ') || '—')),
         linea('Alquileres (objetos): ' + mapa(f.alquileres.objetos)),

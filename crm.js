@@ -5,7 +5,7 @@
   const tokenKey = 'circula_crm_token';
   const state = { token: sessionStorage.getItem(tokenKey) || '', user: null, permissions: new Set(), cases: [], selectedCase: null, team: [], selectedThread: null, selectedListing: null, imageUrls: [], timer: null };
   const safe = (x) => String(x ?? '');
-  const roleName = { superadministrador:'Superadministrador', manager_general:'Manager general', administrador:'Administrador', contabilidad:'Contabilidad', coordinador:'Coordinador', broker:'Broker', tecnico_inspector:'Técnico inspector', logistica:'Logística' };
+  const roleName = { superadministrador:'Superadministrador', manager_general:'Manager general', administrador:'Administrador', contabilidad:'Contabilidad', coordinador:'Coordinador general', coordinador_brokers:'Coordinador de brokers', coordinador_embajadores:'Coordinador de embajadores', coordinador_logistica:'Coordinador de logística', broker:'Broker', tecnico_inspector:'Técnico inspector / visitador', logistica:'Operario / logística' };
   const statusName = { disponible:'Disponible', descanso:'Descanso', bano:'Baño', capacitacion:'Capacitación', offline:'Desconectado' };
 
   async function api(path, options = {}) {
@@ -123,7 +123,7 @@
         if (caja && (state.caseStruct === estructura || sucio)) {
           if (state.caseStruct === estructura) {
             const y = window.scrollY, alFinal = caja.scrollTop + caja.clientHeight >= caja.scrollHeight - 30;
-            caja.replaceChildren(...(c.mensajes || []).map(m => { const bubble = node('div', undefined, ['broker','coordinador','administrador'].includes(m.autor) || String(m.autor).startsWith('broker→') ? 'message staff' : 'message'); bubble.append(node('span', m.texto)); bubble.append(node('small', `${m.autor} · ${m.fecha}`)); return bubble; }));
+            caja.replaceChildren(...(c.mensajes || []).map(m => { const bubble = node('div', undefined, ['broker','coordinador','coordinador_brokers','coordinador_embajadores','coordinador_logistica','administrador'].includes(m.autor) || String(m.autor).startsWith('broker→') ? 'message staff' : 'message'); bubble.append(node('span', m.texto)); bubble.append(node('small', `${m.autor} · ${m.fecha}`)); return bubble; }));
             if (alFinal) caja.scrollTop = caja.scrollHeight;
             window.scrollTo(0, y);
             state.caseSig = sig;
@@ -138,7 +138,7 @@
       detail.append(node('p', `${c.codigo_usuario || 'Usuario'} · ${c.canal} · ${c.estado} · ${c.broker_nombre}`, 'detail-meta'));
       if (c.resumen) detail.append(node('p', c.resumen, 'muted'));
       const msgs = node('div', undefined, 'messages');
-      (c.mensajes || []).forEach(m => { const bubble = node('div', undefined, ['broker','coordinador','administrador'].includes(m.autor) || String(m.autor).startsWith('broker→') ? 'message staff' : 'message'); bubble.append(node('span', m.texto)); bubble.append(node('small', `${m.autor} · ${m.fecha}`)); msgs.append(bubble); });
+      (c.mensajes || []).forEach(m => { const bubble = node('div', undefined, ['broker','coordinador','coordinador_brokers','coordinador_embajadores','coordinador_logistica','administrador'].includes(m.autor) || String(m.autor).startsWith('broker→') ? 'message staff' : 'message'); bubble.append(node('span', m.texto)); bubble.append(node('small', `${m.autor} · ${m.fecha}`)); msgs.append(bubble); });
       detail.append(msgs);
       if (c.estado !== 'Cerrado' && has('tomar_casos')) {
         const actions = node('div', undefined, 'inline');
