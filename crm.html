@@ -52,6 +52,7 @@
         <button data-tab="contabilidad" data-any="finance.view_transactions,finance.view_payroll">Contabilidad</button>
         <button data-tab="clientes" data-permission="clientes.ver">Clientes</button>
         <button data-tab="pedidos" data-permission="logistica.pedidos_ver">Pedidos y logística</button>
+        <button data-tab="negocios" data-any="ver_casos_todos,ver_casos_propios,finance.view_transactions">Negocios del día</button>
         <button data-tab="historial" data-permission="historial.ver">Historial de casos</button>
         <button data-tab="buzon" data-permission="ver_buzon">Buzón de usuarios</button>
         <button data-tab="permisos" data-role="superadministrador">Permisos</button>
@@ -157,6 +158,15 @@
         <div class="workspace"><div id="ped-list" class="case-list panel"></div><article id="ped-detail" class="panel detail"><p class="empty">Elige un pedido para ver sus fases.</p></article></div>
       </section>
 
+      <section id="tab-negocios" class="tab-panel" hidden>
+        <div class="page-heading"><div><p class="eyebrow">NEGOCIOS</p><h1>Negocios del día</h1><p class="muted">Qué negocios se hicieron, quién los cerró, quién los aprobó, su estado de pago y de entrega, con el enlace al producto publicado.</p></div></div>
+        <div class="panel inline"><label>Desde <input type="date" id="neg-desde"></label><label>Hasta <input type="date" id="neg-hasta"></label><button id="neg-ver" class="button primary" type="button">Ver</button></div>
+        <div id="neg-resumen" class="panel"></div>
+        <div id="neg-lista"></div>
+        <div id="neg-consultas" class="panel" hidden></div>
+        <div id="neg-tarifas" class="panel" hidden></div>
+      </section>
+
       <section id="tab-historial" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">HISTORIAL</p><h1>Historial de casos</h1><p class="muted">Aprobaciones, rechazos y cambios hechos por el equipo. Cada uno tiene un código CIRC-CASOS y una ficha con el detalle.</p></div></div>
         <form id="hs-form" class="panel inline">
@@ -183,6 +193,6 @@
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
   <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261208"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
-<script src="pedidos.js?v=20261210"></script><script src="autocodigo.js?v=20261209"></script>
+<script src="pedidos.js?v=20261210"></script><script src="cierre-broker.js?v=20261211"></script><script src="autocodigo.js?v=20261209"></script>
 </body>
 </html>

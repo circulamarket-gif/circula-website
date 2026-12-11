@@ -39,6 +39,7 @@
     if (name === 'salas') refreshSalas();
     if (name === 'historial' && window.hsAbrir) window.hsAbrir();
     if (name === 'pedidos' && window.pedAbrir) window.pedAbrir();
+    if (name === 'negocios' && window.negAbrir) window.negAbrir();
   }
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   function showApp(user, permissions = []) {
@@ -354,6 +355,7 @@
       const cols=node('div',undefined,'form-grid');
       cols.append(hiloCol(s,'comprador','Comprador',d.comprador),hiloCol(s,'vendedor','Vendedor',d.vendedor));
       box.replaceChildren(head,acts,cols);
+      document.dispatchEvent(new CustomEvent('circula:sala-abierta',{detail:{sala:s,box,cols}}));
     }catch(e){message(e.message);}
   }
   async function cerrarSala(id,resultado){const motivo=prompt(resultado==='Acuerdo'?'Nota del cierre (opcional):':'Motivo (opcional):')||'';if(!confirm('¿Cerrar la sala #'+id+' ('+cap(resultado)+')? Se avisa a las dos partes.'))return;try{await api(`/crm/salas/${id}/cerrar`,{method:'POST',body:{resultado,motivo}});message('Sala cerrada.');openSala(id);listSalas();}catch(e){message(e.message);}}

@@ -125,12 +125,38 @@
     }).observe(caja, { childList: true });
   }
 
+  // Enlace «da click aquí» de una negociación sin éxito: ?reabrir=TOKEN. Solo funciona con la sesión del comprador.
+  try { const t = new URLSearchParams(location.search).get('reabrir'); if (t && /^[\w-]{6,40}$/.test(t)) sessionStorage.setItem('circula_reabrir', t); } catch (_) { /* sin almacenamiento */ }
+  async function llamar(ruta, cuerpo) {
+    const r = await fetch(base + ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(cuerpo) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'No se pudo completar.');
+    return d;
+  }
+  async function procesarReabrir(vista) {
+    let t = null; try { t = sessionStorage.getItem('circula_reabrir'); } catch (_) { return; }
+    if (!t || !token() || document.getElementById('ms-reabrir')) return;
+    const caja = el('section', { id: 'ms-reabrir', className: 'ms-alerta' }); vista.prepend(caja);
+    const fin = () => { try { sessionStorage.removeItem('circula_reabrir'); } catch (_) { /* nada */ } };
+    try {
+      const r = await llamar('/app/reabrir', { token: t });
+      caja.append(el('p', { textContent: r.mensaje }));
+      if (r.estado === 'vendido') {
+        const si = el('button', { type: 'button', className: 'button primary', textContent: 'Sí, muéstrame alternativas' });
+        const no = el('button', { type: 'button', className: 'button subtle', textContent: 'No, gracias' });
+        const responder = async quiere => { try { const x = await llamar('/app/reabrir/alternativas', { token: t, quiere }); caja.replaceChildren(el('p', { textContent: x.mensaje })); fin(); } catch (e) { caja.append(el('p', { textContent: e.message })); } };
+        si.addEventListener('click', () => responder(true)); no.addEventListener('click', () => responder(false));
+        caja.append(si, no);
+      } else fin();
+    } catch (e) { caja.append(el('p', { textContent: e.message })); fin(); }
+  }
+
   function iniciar() {
     const vista = document.getElementById('profile-view');
     if (vista) {
-      new MutationObserver(() => { if (vista.hidden) { vista.dataset.misesion = ''; return; } montar(vista); }).observe(vista, { childList: true });
+      new MutationObserver(() => { if (vista.hidden) { vista.dataset.misesion = ''; return; } montar(vista); procesarReabrir(vista); }).observe(vista, { childList: true });
       window.addEventListener('circula:logout', () => { vista.dataset.misesion = ''; });
-      if (!vista.hidden) montar(vista);
+      if (!vista.hidden) { montar(vista); procesarReabrir(vista); }
     }
     chat();
     new MutationObserver(chat).observe(document.body, { childList: true, subtree: true });   // por si el chat se crea después
