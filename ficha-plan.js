@@ -105,6 +105,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', agregarYaTengoCodigo); else agregarYaTengoCodigo();
   // Carga el bloque del Programa de Embajadores (solo se muestra a quien el equipo habilitó como Embajador).
   try {
-    ['embajador.js?v=20261209', 'mi-sesion.js?v=20261209', 'autocodigo.js?v=20261209'].forEach(src => { const e = document.createElement('script'); e.src = src; e.defer = true; document.head.append(e); });
+    ['embajador.js?v=20261209', 'mi-sesion.js?v=20261209', 'autocodigo.js?v=20261209', 'carrito.js?v=20261211'].forEach(src => { const e = document.createElement('script'); e.src = src; e.defer = true; document.head.append(e); });
   } catch (_) { /* no es crítico */ }
 })();

@@ -84,6 +84,7 @@
       } catch (e) { message(e.message); }
     });
     area.replaceChildren(node('h4', 'Cerrar con éxito'),
+      ...(d.nota ? [node('p', '🛒 ' + d.nota, 'muted')] : []),
       node('p', d.tiene_direccion ? 'Confirma con el comprador que la ciudad y dirección registradas en su cuenta son las de entrega.' : 'El comprador no tiene dirección registrada: pídesela y escríbela aquí.', 'muted'),
       campo('Valor acordado del producto (COP)', valor), (() => { const l = node('label', undefined, 'check'); l.append(con, document.createTextNode(' Incluir envío')); return l; })(),
       envioBox, cotizar, resultado, confirmar);
