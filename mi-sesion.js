@@ -38,6 +38,9 @@
   }
   function irAlAsistente(mensaje) { window.dispatchEvent(new CustomEvent('circula:chat-prompt', { detail: { prompt: mensaje } })); }
 
+  /* Salta directo a un espacio del asistente (envía el botón exacto del flujo, p. ej. el panel de ese restaurante). */
+  function irAccion(accion, etiqueta) { window.dispatchEvent(new CustomEvent('circula:chat-action', { detail: { action: accion, label: etiqueta } })); }
+
   document.addEventListener('click', () => document.querySelectorAll('.ms-menu').forEach(m => { m.hidden = true; }));
 
   async function eliminarServicio(it) {
@@ -55,8 +58,10 @@
     const m = el('div', { className: 'ms-menu' }); m.hidden = true;
     const op = (texto, fn, clase) => { const b = el('button', { type: 'button', textContent: texto, className: clase || '' }); b.addEventListener('click', e => { e.stopPropagation(); m.hidden = true; fn(); }); m.append(b); };
     const msg = it.mensajes || {};
-    op('👁 Revisar', () => irAlAsistente(msg.revisar || 'Quiero revisar mi publicación'));
-    op('✏️ Modificar', () => irAlAsistente(msg.modificar || 'Quiero modificar mi publicación'));
+    const ac = it.acciones || {};
+    const ir = (clave, texto) => (ac[clave] ? irAccion(ac[clave], texto) : irAlAsistente(msg[clave] || texto));
+    op('👁 Revisar', () => ir('revisar', 'Quiero revisar mi publicación'));
+    op('✏️ Modificar', () => ir('modificar', 'Quiero modificar mi publicación'));
     op('💬 Pedir ayuda', () => irAlAsistente(msg.ayuda || 'Necesito ayuda con mi publicación'));
     if (it.eliminable) op('🗑 Eliminar', async () => {
       if (!window.confirm('¿Eliminar «' + (it.titulo || 'esta publicación') + '»?\nDejará de aparecer en CIRCULA y no podrás recuperarla desde aquí.')) return;
