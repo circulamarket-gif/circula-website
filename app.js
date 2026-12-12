@@ -205,6 +205,7 @@
       else startChatPrompt(`Quiero consultar por ${productName} de ${item.tienda||'esta tienda'}.`);
     });
     card.append(image,h,shop,status,planDesc,location,description,price,delivery,minOrder,rating,note,button);
+    if(productId&&Number(item.price_cop||item.precio_cop||0)>0&&isOpen)card.dataset.ofertaId=String(1000000000+Number(productId));
     const storeId=item.tienda_id??item.store_id;
     if(storeId){appendSharePanel(card,{title:`Comparte ${item.store||item.tienda||'esta tienda'}`,description:'Invita a otras personas a encontrar sus productos aprobados en CIRCULA.',params:{tienda:storeId,producto:productId,ciudad:item.city||item.ciudad,codigo_municipio:item.codigo_municipio,tipo:item.type||item.tipo_negocio,zona:item.zone||item.zona},page:'tiendas',telegramPayload:'tiendas'});}
     return card;
@@ -220,6 +221,7 @@
       const data=await api(`/tiendas${params.size?'?'+params:''}`,{},chatBase);
       container.replaceChildren();
       let items=Array.isArray(data.items)?data.items:[];
+      if(state.sharedProductOnly){const wanted=state.sharedProductOnly;state.sharedProductOnly='';const found=items.filter(item=>String(item.producto_id??item.product_id)===wanted);if(found.length)items=found;else{container.innerHTML='<div class="empty-state">Ese producto ya no está disponible. Mira el resto del catálogo.</div>';return;}}
       if(state.sharedStoreId){const storeId=state.sharedStoreId,productId=state.sharedProductId;const matches=items.filter(item=>String(item.tienda_id??item.store_id)===storeId);items=productId?matches.filter(item=>String(item.producto_id??item.product_id)===productId):matches;if(!items.length){container.innerHTML='<div class=\"empty-state\">No encontramos productos activos de esa tienda en esta búsqueda. Vuelve al catálogo para explorar otras opciones.</div>';return;}state.sharedStoreId='';state.sharedProductId='';}
       if(!items.length){container.innerHTML='<div class="empty-state">No encontramos productos aprobados con esos filtros.</div>';return;}
       items.forEach(item=>container.append(storeCard(item)));
@@ -509,9 +511,10 @@
   state.sharedRestaurantId=safeShareId(shareParams.get('restaurante'));
   state.sharedStoreId=safeShareId(shareParams.get('tienda'));
   state.sharedProductId=safeShareId(shareParams.get('producto'));
+  state.sharedProductOnly=safeShareId(shareParams.get('producto_tienda'));
   if(state.sharedRestaurantId){$('#catalog-city').value=shareParams.get('ciudad')||'';$('#catalog-city').dataset.municipalityCode=shareParams.get('codigo_municipio')||'';$('#catalog-zone').value=shareParams.get('zona')||'';state.restaurantFilter=shareParams.get('categoria')||'';}
   if(state.sharedStoreId){$('#store-city').value=shareParams.get('ciudad')||'';$('#store-city').dataset.municipalityCode=shareParams.get('codigo_municipio')||'';$('#store-type').value=shareParams.get('tipo')||'';$('#store-zone').value=shareParams.get('zona')||'';}
-  const requestedPage = state.sharedRestaurantId?'restaurantes':state.sharedStoreId?'tiendas':window.location.hash.slice(1);
+  const requestedPage = state.sharedRestaurantId?'restaurantes':(state.sharedStoreId||state.sharedProductOnly)?'tiendas':window.location.hash.slice(1);
   const availablePages = new Set($$('[data-page-section]').map(section => section.dataset.pageSection));
   showPage(availablePages.has(requestedPage) ? requestedPage : 'inicio');
   if(!base) notify('Configura la dirección de la API para activar catálogo, chat y cuentas.');

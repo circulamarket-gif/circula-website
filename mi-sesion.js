@@ -23,6 +23,12 @@
     .ms-fase{display:flex;align-items:center;gap:8px;margin:6px 0}
     .ms-punto{width:14px;height:14px;border-radius:50%;background:#c9d3d0;flex:none}
     .ms-punto.verde{background:#2fbf8f}.ms-punto.amarillo{background:#f2b705}.ms-punto.rojo{background:#e5484d}
+    .ms-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ms-cab h4{margin:0 0 4px}
+    .ms-fila{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e3efe9;padding:6px 0;margin-top:6px}
+    .ms-3p{position:relative;flex:none}.ms-3p>button{border:1px solid #cfe3db;background:#fff;border-radius:10px;width:36px;height:36px;font-size:20px;line-height:1;cursor:pointer;color:#173e3d}
+    .ms-menu{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid #cfe3db;border-radius:12px;box-shadow:0 10px 28px #0003;min-width:200px;padding:4px;display:grid}
+    .ms-menu[hidden]{display:none}.ms-menu button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:#173e3d}
+    .ms-menu button:hover{background:#eef9f4}.ms-menu .ms-del{color:#b3261e}
     #ms-servicios ul{margin:4px 0 0 18px;padding:0} #ms-servicios .ms-ben{font-size:.9em;color:#33524c}` }));
 
   async function pedir() {
@@ -32,9 +38,51 @@
   }
   function irAlAsistente(mensaje) { window.dispatchEvent(new CustomEvent('circula:chat-prompt', { detail: { prompt: mensaje } })); }
 
+  document.addEventListener('click', () => document.querySelectorAll('.ms-menu').forEach(m => { m.hidden = true; }));
+
+  async function eliminarServicio(it) {
+    const r = await fetch(base + '/app/servicios/eliminar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ tipo: it.tipo, id: it.id, confirmo: true }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'No se pudo eliminar.');
+    return j;
+  }
+
+  /* Botón de 3 puntos de una publicación/servicio: revisar, modificar, pedir ayuda y eliminar. `alEliminar` quita lo eliminado de la pantalla. */
+  function menu3(it, alEliminar) {
+    const caja = el('div', { className: 'ms-3p' });
+    const abre = el('button', { type: 'button', textContent: '⋮', title: 'Opciones' });
+    abre.setAttribute('aria-label', 'Opciones de ' + (it.titulo || 'esta publicación'));
+    const m = el('div', { className: 'ms-menu' }); m.hidden = true;
+    const op = (texto, fn, clase) => { const b = el('button', { type: 'button', textContent: texto, className: clase || '' }); b.addEventListener('click', e => { e.stopPropagation(); m.hidden = true; fn(); }); m.append(b); };
+    const msg = it.mensajes || {};
+    op('👁 Revisar', () => irAlAsistente(msg.revisar || 'Quiero revisar mi publicación'));
+    op('✏️ Modificar', () => irAlAsistente(msg.modificar || 'Quiero modificar mi publicación'));
+    op('💬 Pedir ayuda', () => irAlAsistente(msg.ayuda || 'Necesito ayuda con mi publicación'));
+    if (it.eliminable) op('🗑 Eliminar', async () => {
+      if (!window.confirm('¿Eliminar «' + (it.titulo || 'esta publicación') + '»?\nDejará de aparecer en CIRCULA y no podrás recuperarla desde aquí.')) return;
+      try { const j = await eliminarServicio(it); alEliminar(); window.alert(j.mensaje || 'Listo, la eliminamos.'); }
+      catch (e) { window.alert(e.message); }
+    }, 'ms-del');
+    abre.addEventListener('click', e => { e.stopPropagation(); const ya = !m.hidden; document.querySelectorAll('.ms-menu').forEach(x => { x.hidden = true; }); m.hidden = ya; });
+    caja.append(abre, m);
+    return caja;
+  }
+
   function tarjeta(s) {
     const caja = el('div', { className: 'ms-item ' + (s.estado === 'pendiente' ? 'pendiente' : 'ok') });
-    caja.append(el('h4', { textContent: (s.icono || '') + ' ' + (s.titulo || '') }), el('div', { textContent: s.resumen || '' }));
+    const titulo = el('h4', { textContent: (s.icono || '') + ' ' + (s.titulo || '') });
+    const items = s.items || [];
+    if (s.menu_en_tarjeta && items.length === 1) caja.append(el('div', { className: 'ms-cab' }, titulo, menu3(items[0], () => caja.remove())));
+    else caja.append(titulo);
+    caja.append(el('div', { textContent: s.resumen || '' }));
+    if (!s.menu_en_tarjeta && items.length) {
+      const lista = el('div', { className: 'ms-filas' });
+      items.forEach(it => {
+        const fila = el('div', { className: 'ms-fila' }, el('span', { textContent: it.titulo || ('#' + it.id) }), menu3(it, () => { fila.remove(); if (!lista.children.length) caja.remove(); }));
+        lista.append(fila);
+      });
+      caja.append(lista);
+    }
     if ((s.pasos_pendientes || []).length) {
       caja.append(el('div', { className: 'ms-falta', textContent: 'Te hace falta:' }));
       const ul = el('ul'); s.pasos_pendientes.forEach(p => ul.append(el('li', { textContent: p }))); caja.append(ul);
@@ -95,7 +143,7 @@
       const r = await pedir();
       if (vista.querySelector('#ms-servicios')) return;
       const sec = el('section', { id: 'ms-servicios' }, el('h3', { textContent: 'Mis servicios' }),
-        el('p', { className: 'section-intro', textContent: 'Lo que usas con CIRCULA y lo que te falta para que funcione al 100%. Toca el botón de un servicio para gestionarlo con el asistente.' }));
+        el('p', { className: 'section-intro', textContent: 'Lo que usas con CIRCULA y lo que te falta para que funcione al 100%. Usa los 3 puntos ⋮ de cada publicación para revisarla, modificarla, pedir ayuda o eliminarla.' }));
       (r.items || []).forEach(s => sec.append(tarjeta(s)));
       const solicitudes = vista.querySelector('.account-requests');
       if (solicitudes) solicitudes.after(sec); else vista.append(sec);

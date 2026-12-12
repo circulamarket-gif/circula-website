@@ -44,6 +44,7 @@
       plan, active, vip: eligible, image: safeText(item.public_image_url || item.image_url || item.imagen_publica, ''),
       emoji: safeText(item.image_emoji || item.emoji, ({ Producto:'🛍️', Inmueble:'🏡', Servicio:'✨', Restaurante:'🍽️' }[safeText(item.type || item.tipo, 'Producto')] || '🛍️')),
       chatAction: safeText(item.chat_action, ''),
+      offerId: (item.demo !== true && item.is_demo !== true && safeText(item.type || item.tipo, 'Producto') === 'Producto' && /^\d+$/.test(String(item.id ?? ''))) ? Number(item.id) : 0,
       demo: item.demo === true || item.is_demo === true
     };
   }
@@ -72,6 +73,7 @@
     const line=[item.type,item.category,item.city].filter(Boolean).join(' · '); if(line)copy.append(safeTextNode('p','vip-meta',line));
     if(item.description)copy.append(safeTextNode('p','vip-description',item.description));
     copy.append(safeTextNode('strong','vip-price',item.price));
+    if(item.offerId>0)copy.dataset.ofertaId=String(item.offerId);
     const contact=document.createElement('button');contact.type='button';contact.className='button primary market-contact';contact.dataset.itemTitle=item.title;contact.disabled=item.demo;contact.textContent=item.demo?'Ejemplo de prioridad':'Consultar en CIRCULA';copy.append(contact);
     root.append(copy);count.textContent=`${state.vipIndex%state.vip.length+1} / ${state.vip.length}`;
   }
@@ -86,6 +88,7 @@
     body.append(safeTextNode('strong','market-price',item.price));
     if(item.demo)body.append(safeTextNode('small','demo-copy','Ejemplo demostrativo · no disponible'));
     else {const button=document.createElement('button');button.type='button';button.className='market-contact';button.dataset.itemTitle=item.title;if(item.chatAction)button.dataset.chatAction=item.chatAction;button.textContent='Consultar →';body.append(button);}
+    if(item.offerId>0)body.dataset.ofertaId=String(item.offerId);
     card.append(body);return card;
   }
   function renderMarket() {
@@ -109,9 +112,20 @@
       const listingResult=await request('/publicaciones?limite=200');
       const all=(listingResult.items||[]).filter(item=>vitrineTypes.has(item.type)).map(item=>normalized({...item,public_image_url:Number(item.image_count)>0?`${apiBase}/publicaciones/${encodeURIComponent(item.id)}/imagen/1`:'',image_emoji:({Producto:'🛍️',Inmueble:'🏠',Servicio:'🛠️',Trueque:'🔄',Empleo:'💼',Emprendimiento:'🚀'}[item.type]||'🛍️')}));
       state.vip=all.filter(item=>item.vip).sort(tier);state.items=all.filter(item=>!item.vip).sort(tier);
+      irAPublicacion();
       $('#demo-note').hidden=true;renderVip();renderMarket();startRotation();
       $('#market-status').textContent=all.length?`${state.items.length} publicaciones aprobadas de las categorías habilitadas. Las destacadas aparecen arriba en Vitrina VIP.`:'Aún no hay publicaciones aprobadas de estas categorías para mostrar.';
     } catch(error){state.vip=[];state.items=[];renderVip();renderMarket();$('#market-status').textContent=`No pudimos cargar la vitrina: ${error.message}`;}
+  }
+  // Enlace ?publicacion=ID (informe de negocios): muestra esa publicación primero y baja a la vitrina.
+  let publicacionPedida=(()=>{try{const v=new URLSearchParams(location.search).get('publicacion');return /^\d{1,12}$/.test(v||'')?v:'';}catch(_){return '';}})();
+  function irAPublicacion(){
+    if(!publicacionPedida)return;const id=publicacionPedida;publicacionPedida='';
+    const v=state.vip.findIndex(i=>String(i.id)===id);if(v>=0)state.vipIndex=v;
+    const m=state.items.findIndex(i=>String(i.id)===id);if(m>=0)state.itemIndex=m;
+    if(v<0&&m<0){$('#market-status').textContent='Esa publicación ya no está disponible en la vitrina.';return;}
+    renderVip();renderMarket();clearInterval(state.vipTimer);clearInterval(state.itemTimer);
+    setTimeout(()=>(v>=0?$('#vip-feature'):$('#market-grid')).scrollIntoView({behavior:'smooth',block:'center'}),400);
   }
   function startRotation(){clearInterval(state.vipTimer);clearInterval(state.itemTimer);if(state.vip.length>1)state.vipTimer=setInterval(()=>{state.vipIndex=(state.vipIndex+1)%state.vip.length;renderVip();},8500);if(state.items.length>1)state.itemTimer=setInterval(()=>{state.itemIndex=(state.itemIndex+1)%state.items.length;renderMarket();},7000);}
   $('#vip-prev').addEventListener('click',()=>{if(!state.vip.length)return;state.vipIndex=(state.vipIndex-1+state.vip.length)%state.vip.length;renderVip();});
