@@ -331,5 +331,31 @@
   window.addEventListener('circula:logout', () => document.querySelectorAll('.pn-acceso').forEach(n => n.remove()));
   if (token()) setTimeout(accesos, 600);
 
+  /* En la ficha pública de un restaurante: si es TU restaurante, aparece «Modificar mi restaurante». */
+  let misItems = null;
+  async function cargarMisItems() {
+    if (!token()) { misItems = null; return []; }
+    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); misItems = r.ok ? ((await r.json()).items || []) : []; } catch (_) { misItems = []; }
+    return misItems;
+  }
+  async function marcarFicha(vista) {
+    const det = vista.querySelector('.restaurant-detail'); if (!det || det.querySelector('.pn-mio') || !token()) return;
+    const items = (misItems && misItems.length) ? misItems : await cargarMisItems();
+    const rid = det.dataset.restId, nombre = (det.querySelector('h2') || {}).textContent || '';
+    const propios = items.filter(i => i.tipo === 'restaurante');
+    const mio = propios.find(i => rid && String(i.id) === rid) || (!rid ? propios.find(i => (i.titulo || '').trim().toLowerCase() === nombre.trim().toLowerCase()) : null);
+    if (!mio || det.querySelector('.pn-mio')) return;
+    const b = el('button', { type: 'button', textContent: '✏️ Modificar mi restaurante', style: 'cursor:pointer;border-radius:10px;border:1px solid #2fbf8f;background:#2fbf8f;color:#fff;padding:8px 14px;font-weight:700;margin-left:8px' });
+    b.addEventListener('click', () => abrir('restaurante', mio.id));
+    det.prepend(el('div', { className: 'pn-mio pn-borrador' }, el('b', { textContent: '👋 Este es tu restaurante.' }), b));
+  }
+  function vigilarFicha() {
+    const vista = document.getElementById('menu-view'); if (!vista) return;
+    new MutationObserver(() => marcarFicha(vista)).observe(vista, { childList: true });
+    marcarFicha(vista);
+  }
+  window.addEventListener('circula:logout', () => { misItems = null; });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigilarFicha); else vigilarFicha();
+
   window.CirculaPanel = { abrir, editarPublicacion, accesos };
 })();
