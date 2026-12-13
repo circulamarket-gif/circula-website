@@ -308,5 +308,28 @@
     form.append(campo('Título', t), campo('Descripción', de), campo('Precio', pr), el('div', { className: 'pn-aviso', textContent: 'Al guardar, nuestro equipo revisa la publicación otra vez antes de mostrarla. Para cambiar las fotos, usa el asistente.' }), err, el('div', { className: 'pn-pie' }, ok, no));
   }
 
-  window.CirculaPanel = { abrir, editarPublicacion };
+  /* ---------------- Acceso rápido desde las pestañas Restaurantes, Tiendas y Servicios ---------------- */
+  const DONDE = { restaurante: '#restaurantes', tienda: '#tiendas', solicitud: '#explorar' };
+  async function accesos() {
+    document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
+    if (!token()) return;
+    let items = [];
+    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); if (!r.ok) return; items = (await r.json()).items || []; } catch (_) { return; }
+    document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
+    Object.keys(DONDE).forEach(tipo => {
+      const seccion = document.querySelector(DONDE[tipo]); const propios = items.filter(i => i.tipo === tipo && !/elimin/i.test(i.estado || '')); if (!seccion || !propios.length) return;
+      const caja = el('div', { className: 'pn-acceso pn-borrador' }, el('b', { textContent: tipo === 'restaurante' ? '🍽️ Administra tu restaurante' : tipo === 'tienda' ? '🛍️ Administra tu tienda' : '📋 Tus publicaciones' }));
+      propios.forEach(i => {
+        const b = el('button', { type: 'button', className: 'pn-pri', textContent: tipo === 'solicitud' ? '✏️ Modificar' : 'Abrir mi panel', style: 'margin:6px 8px 0 0;cursor:pointer;border-radius:10px;border:1px solid #2fbf8f;background:#2fbf8f;color:#fff;padding:8px 12px;font-weight:700' });
+        b.addEventListener('click', () => tipo === 'solicitud' ? editarPublicacion(i.id) : abrir(tipo, i.id));
+        caja.append(el('div', {}, el('span', { textContent: i.titulo + ' · ' + (i.estado || '') + '  ' }), b));
+      });
+      seccion.prepend(caja);
+    });
+  }
+  window.addEventListener('circula:profile-ready', accesos);
+  window.addEventListener('circula:logout', () => document.querySelectorAll('.pn-acceso').forEach(n => n.remove()));
+  if (token()) setTimeout(accesos, 600);
+
+  window.CirculaPanel = { abrir, editarPublicacion, accesos };
 })();

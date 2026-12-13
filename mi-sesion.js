@@ -141,15 +141,21 @@
     return sec;
   }
 
+  function asegurarTitulo(vista) {
+    if (vista.querySelector('#ms-titulo')) return;
+    vista.prepend(el('div', { id: 'ms-titulo' }, el('strong', { textContent: 'MI SESIÓN CIRCULA' }), el('img', { src: 'assets/circula_logo.jpg', alt: 'Logo de CIRCULA' })));
+  }
+
+  // La marca «ya monté» se guarda solo mientras se piden los datos. Cada vez que la pantalla se vuelve a dibujar
+  // (al cambiar de pestaña y volver) se comprueba si ya están el título y «Mis servicios» y, si no, se ponen de nuevo.
   async function montar(vista) {
     if (!token() || !vista.querySelector('#logout') || vista.dataset.misesion === '1') return;
+    if (vista.querySelector('#ms-titulo') && vista.querySelector('#ms-servicios')) return;
     vista.dataset.misesion = '1';
-    if (!vista.querySelector('#ms-titulo')) {
-      const t = el('div', { id: 'ms-titulo' }, el('strong', { textContent: 'MI SESIÓN CIRCULA' }), el('img', { src: 'assets/circula_logo.jpg', alt: 'Logo de CIRCULA' }));
-      vista.prepend(t);
-    }
     try {
+      asegurarTitulo(vista);
       const r = await pedir();
+      asegurarTitulo(vista);              // por si la pantalla se redibujó mientras llegaban los datos
       if (vista.querySelector('#ms-servicios')) return;
       const sec = el('section', { id: 'ms-servicios' }, el('h3', { textContent: 'Mis servicios' }),
         el('p', { className: 'section-intro', textContent: 'Lo que usas con CIRCULA y lo que te falta para que funcione al 100%. Usa los 3 puntos ⋮ de cada publicación para revisarla, modificarla, pedir ayuda o eliminarla.' }));
@@ -159,8 +165,18 @@
       let ultimo = sec;
       try { const e = await pedirJson('/app/publicaciones/estado'); if (e.hay_publicaciones && !vista.querySelector('#ms-estado')) { const n = dibujarEstado(e); ultimo.after(n); ultimo = n; } } catch (_) { /* sin gráfica */ }
       try { const q = await pedirJson('/app/pedidos'); if ((q.items || []).length && !vista.querySelector('#ms-pedidos')) ultimo.after(dibujarPedidos(q.items)); } catch (_) { /* sin pedidos */ }
-    } catch (_) { vista.dataset.misesion = ''; }
+    } catch (_) { /* se reintenta en el próximo redibujado */ }
+    finally { vista.dataset.misesion = ''; }
   }
+
+  // El botón de arriba dice «Entrar / Registrarme» solo si NO hay sesión; con sesión dice «Mi sesión».
+  function botonCuenta() {
+    const b = document.querySelector('.nav-account'); if (!b) return;
+    b.textContent = token() ? '👤 Mi sesión' : 'Entrar / Registrarme';
+  }
+  window.addEventListener('circula:profile-ready', botonCuenta);
+  window.addEventListener('circula:logout', () => setTimeout(botonCuenta, 0));
+  window.addEventListener('storage', botonCuenta);
 
   // ---- chat: Enter envía (Shift+Enter hace salto de línea); el botón Enviar sigue funcionando
   function chat() {
@@ -215,6 +231,7 @@
       window.addEventListener('circula:logout', () => { vista.dataset.misesion = ''; });
       if (!vista.hidden) { montar(vista); procesarReabrir(vista); }
     }
+    botonCuenta();
     chat();
     new MutationObserver(chat).observe(document.body, { childList: true, subtree: true });   // por si el chat se crea después
   }

@@ -88,7 +88,7 @@
       const caja = el('section', { id: 'emb-card' }); dibujar(caja, e);
       const ficha = vista.querySelector('#ficha-plan'); const intro = vista.querySelector('.section-intro');
       if (ficha) ficha.after(caja); else if (intro) intro.after(caja); else vista.prepend(caja);
-    } catch (_) { vista.dataset.embajador = ''; }
+    } catch (_) { /* se reintenta en el próximo redibujado */ } finally { vista.dataset.embajador = ''; }
   }
   function iniciar() {
     const vista = document.getElementById('profile-view'); if (!vista) return;
