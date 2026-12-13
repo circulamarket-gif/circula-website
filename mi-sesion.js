@@ -60,8 +60,12 @@
     const msg = it.mensajes || {};
     const ac = it.acciones || {};
     const ir = (clave, texto) => (ac[clave] ? irAccion(ac[clave], texto) : irAlAsistente(msg[clave] || texto));
-    op('👁 Revisar', () => ir('revisar', 'Quiero revisar mi publicación'));
-    op('✏️ Modificar', () => ir('modificar', 'Quiero modificar mi publicación'));
+    /* Restaurantes y tiendas abren su panel visual (tarjetas + borrador); ventas, compras, trueques, servicios e inmuebles abren el editor de publicaciones. */
+    const P = window.CirculaPanel;
+    const panel = () => (P && (it.tipo === 'restaurante' || it.tipo === 'tienda')) ? () => P.abrir(it.tipo, it.id) : null;
+    const editor = () => (P && it.tipo === 'solicitud') ? () => P.editarPublicacion(it.id) : null;
+    op('👁 Revisar', panel() || (() => ir('revisar', 'Quiero revisar mi publicación')));
+    op('✏️ Modificar', panel() || editor() || (() => ir('modificar', 'Quiero modificar mi publicación')));
     op('💬 Pedir ayuda', () => irAlAsistente(msg.ayuda || 'Necesito ayuda con mi publicación'));
     if (it.eliminable) op('🗑 Eliminar', async () => {
       if (!window.confirm('¿Eliminar «' + (it.titulo || 'esta publicación') + '»?\nDejará de aparecer en CIRCULA y no podrás recuperarla desde aquí.')) return;
