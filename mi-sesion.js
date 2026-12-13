@@ -64,8 +64,9 @@
     const P = window.CirculaPanel;
     const panel = () => (P && (it.tipo === 'restaurante' || it.tipo === 'tienda')) ? () => P.abrir(it.tipo, it.id) : null;
     const editor = () => (P && it.tipo === 'solicitud') ? () => P.editarPublicacion(it.id) : null;
+    const alq = () => (P && it.tipo === 'alquiler') ? () => P.editarAlquiler(it.id) : null;
     op('👁 Revisar', panel() || (() => ir('revisar', 'Quiero revisar mi publicación')));
-    op('✏️ Modificar', panel() || editor() || (() => ir('modificar', 'Quiero modificar mi publicación')));
+    op('✏️ Modificar', panel() || editor() || alq() || (() => ir('modificar', 'Quiero modificar mi publicación')));
     op('💬 Pedir ayuda', () => irAlAsistente(msg.ayuda || 'Necesito ayuda con mi publicación'));
     if (it.eliminable) op('🗑 Eliminar', async () => {
       if (!window.confirm('¿Eliminar «' + (it.titulo || 'esta publicación') + '»?\nDejará de aparecer en CIRCULA y no podrás recuperarla desde aquí.')) return;

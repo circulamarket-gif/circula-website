@@ -95,7 +95,8 @@
       caja.replaceChildren();
       const esRest = tipo === 'restaurante';
       const cerrarB = el('button', { type: 'button', textContent: '✕ Cerrar' }); cerrarB.addEventListener('click', cerrar);
-      caja.append(el('div', { className: 'pn-cab' }, el('h2', { textContent: (esRest ? '🍽️ Menú de ' : '🛍️ Productos de ') + d.negocio.nombre }), cerrarB));
+      const datosB = el('button', { type: 'button', textContent: '⚙️ Datos del negocio' }); datosB.addEventListener('click', () => datosNegocio(tipo, id));
+      caja.append(el('div', { className: 'pn-cab' }, el('h2', { textContent: (esRest ? '🍽️ Menú de ' : '🛍️ Productos de ') + d.negocio.nombre }), el('span', {}, datosB, ' ', cerrarB)));
       caja.append(borrador(d));
       d.categorias.forEach(cat => {
         const cab = el('div', { className: 'pn-cat' }, el('h3', { textContent: cat.nombre }));
@@ -289,6 +290,42 @@
     await pintar(datos);
   }
 
+  /* ---------------- Galería de fotos reutilizable (publicaciones y objetos de alquiler) ---------------- */
+  function galeria(tipo, id, n0, max) {
+    const caja = el('div', { className: 'pn-galeria', style: 'display:grid;gap:8px' });
+    const fila = el('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' });
+    const err = el('div', { className: 'pn-err' });
+    const arch = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    const zona = el('div', { className: 'pn-zona', textContent: '📷 Arrastra fotos aquí o toca para elegirlas (máx. ' + max + ')' });
+    let n = n0;
+    async function pintar() {
+      fila.replaceChildren();
+      for (let k = 1; k <= n; k++) {
+        const mini = el('div', { className: 'pn-foto', style: 'width:96px;height:96px;border-radius:10px;position:relative' , textContent: '…' });
+        const x = el('button', { type: 'button', textContent: '✕', title: 'Quitar', style: 'position:absolute;top:2px;right:2px;padding:0 6px;border-radius:50%' });
+        x.addEventListener('click', async () => { try { const r = await llamar('POST', `/app/fotos/${tipo}/${id}/quitar`, { n: k }); n = r.n; await pintar(); } catch (e) { err.textContent = e.message; } });
+        mini.append(x); fila.append(mini);
+        fetch(base + `/app/fotos/${tipo}/${id}/${k}`, { headers: { Authorization: 'Bearer ' + token() } }).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { const u = URL.createObjectURL(b); urlsFoto.push(u); mini.style.backgroundImage = `url("${u}")`; mini.style.backgroundSize = 'cover'; mini.childNodes[0].textContent = ''; }).catch(() => { mini.childNodes[0].textContent = '🖼'; });
+      }
+    }
+    async function subir(archivos) {
+      err.textContent = '';
+      for (const f of archivos) {
+        if (n >= max) { err.textContent = 'Máximo ' + max + ' fotos. Quita una para subir otra.'; break; }
+        try { const b64 = await prepararFoto(f); const r = await llamar('POST', `/app/fotos/${tipo}/${id}/agregar`, { foto_b64: b64 }); n = r.n; await pintar(); }
+        catch (e) { err.textContent = e.message; break; }
+      }
+    }
+    zona.addEventListener('click', () => arch.click());
+    arch.addEventListener('change', () => { subir([...arch.files]); arch.value = ''; });
+    zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('pn-sobre'); });
+    zona.addEventListener('dragleave', () => zona.classList.remove('pn-sobre'));
+    zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('pn-sobre'); subir([...(e.dataTransfer.files || [])]); });
+    caja.append(el('b', { textContent: '📷 Fotos' }), fila, zona, arch, err);
+    pintar();
+    return caja;
+  }
+
   /* ---------------- Editor de publicaciones (venta, compra, trueque, servicios, inmuebles…) ---------------- */
   async function editarPublicacion(sid) {
     let d;
@@ -297,7 +334,7 @@
     form.append(el('h3', { textContent: '✏️ Modificar mi publicación', style: 'margin:0' }));
     const t = el('input', { value: d.campos.titulo, maxLength: 120 }), de = el('textarea', { value: d.campos.descripcion, rows: 5, maxLength: 600 }), pr = el('input', { value: d.campos.precio, maxLength: 40 });
     const err = el('div', { className: 'pn-err' });
-    const ok = el('button', { type: 'button', className: 'pn-pri', textContent: '💾 Guardar cambios' }), no = el('button', { type: 'button', textContent: 'Cancelar' });
+    const ok = el('button', { type: 'button', className: 'pn-pri', textContent: '💾 Guardar cambios' }), no = el('button', { type: 'button', textContent: 'Cerrar' });
     no.addEventListener('click', () => f.remove());
     ok.addEventListener('click', async () => {
       ok.disabled = true; err.textContent = '';
@@ -305,11 +342,65 @@
       catch (e) { err.textContent = e.message; ok.disabled = false; }
     });
     const campo = (r, c) => el('label', { textContent: r }, c);
-    form.append(campo('Título', t), campo('Descripción', de), campo('Precio', pr), el('div', { className: 'pn-aviso', textContent: 'Al guardar, nuestro equipo revisa la publicación otra vez antes de mostrarla. Para cambiar las fotos, usa el asistente.' }), err, el('div', { className: 'pn-pie' }, ok, no));
+    form.append(campo('Título', t), campo('Descripción', de), campo('Precio', pr), galeria('publicacion', sid, d.fotos || 0, d.max_fotos || 5),
+      el('div', { className: 'pn-aviso', textContent: 'Al guardar o cambiar las fotos, nuestro equipo revisa la publicación otra vez antes de mostrarla.' }), err, el('div', { className: 'pn-pie' }, ok, no));
+  }
+
+  /* ---------------- Editor de objetos de alquiler ---------------- */
+  async function editarAlquiler(oid) {
+    let d;
+    try { d = await llamar('GET', `/app/alquileres/${oid}`); } catch (e) { window.alert(e.message); return; }
+    const form = el('div', { className: 'pn-form' }); const f = ventana('', form);
+    form.append(el('h3', { textContent: '🔧 Modificar mi objeto en alquiler', style: 'margin:0' }));
+    const c = d.campos, campos = {};
+    const mk = (k, rot, tipo, extra) => { const i = el(extra === 'area' ? 'textarea' : 'input', Object.assign({ value: c[k] ?? '' }, extra === 'area' ? { rows: 3 } : { type: tipo || 'text' })); campos[k] = i; return el('label', { textContent: rot }, i); };
+    form.append(mk('nombre', 'Nombre'), mk('descripcion', 'Descripción', 'text', 'area'), el('div', { className: 'pn-dos' }, mk('precio_dia', 'Precio por día (COP)', 'number'), mk('garantia', 'Garantía / depósito (COP)', 'number')),
+      el('div', { className: 'pn-dos' }, mk('dias_minimos', 'Días mínimos', 'number'), mk('ciudad', 'Ciudad')), mk('condiciones_limpieza', 'Cómo debe devolverse (limpieza)', 'text', 'area'),
+      galeria('alquiler', oid, d.fotos || 0, d.max_fotos || 5));
+    const err = el('div', { className: 'pn-err' });
+    const ok = el('button', { type: 'button', className: 'pn-pri', textContent: '💾 Guardar cambios' }), no = el('button', { type: 'button', textContent: 'Cerrar' });
+    no.addEventListener('click', () => f.remove());
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; err.textContent = '';
+      const cuerpo = {}; Object.keys(campos).forEach(k => { cuerpo[k] = campos[k].value; });
+      try { const r = await llamar('POST', `/app/alquileres/${oid}/editar`, cuerpo); f.remove(); window.alert(r.mensaje); } catch (e) { err.textContent = e.message; ok.disabled = false; }
+    });
+    form.append(err, el('div', { className: 'pn-pie' }, ok, no));
+  }
+
+  /* ---------------- Datos del negocio (descripción, horario, zona, logo) ---------------- */
+  async function datosNegocio(tipo, nid) {
+    let d;
+    try { d = await llamar('GET', `/app/panel/${tipo}/${nid}/negocio`); } catch (e) { window.alert(e.message); return; }
+    const form = el('div', { className: 'pn-form' }); const f = ventana('', form);
+    form.append(el('h3', { textContent: '⚙️ Datos de ' + d.nombre, style: 'margin:0' }));
+    const rot = { descripcion: 'Descripción', horario: 'Horario (ej. Lunes a sábado 5 pm a 11 pm)', zona: 'Zona / barrio', cobertura: 'Cobertura de entrega' };
+    const campos = {};
+    Object.keys(d.campos_def).forEach(k => { const i = el(k === 'descripcion' ? 'textarea' : 'input', k === 'descripcion' ? { value: d.campos[k], rows: 4, maxLength: d.campos_def[k] } : { value: d.campos[k], maxLength: d.campos_def[k] }); campos[k] = i; form.append(el('label', { textContent: rot[k] || k }, i)); });
+    let logo64 = '';
+    const zona = el('div', { className: 'pn-zona', textContent: '🖼 Logo: arrastra una imagen o toca para elegirla' });
+    const arch = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    if (d.tiene_logo) ponerLogo(zona, tipo, nid);
+    const tomar = async file => { try { logo64 = await prepararFoto(file); zona.style.backgroundImage = `url("${logo64}")`; zona.textContent = ''; } catch (e) { err.textContent = e.message; } };
+    zona.addEventListener('click', () => arch.click()); arch.addEventListener('change', () => arch.files[0] && tomar(arch.files[0]));
+    zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('pn-sobre'); }); zona.addEventListener('dragleave', () => zona.classList.remove('pn-sobre'));
+    zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('pn-sobre'); const x = e.dataTransfer.files && e.dataTransfer.files[0]; if (x) tomar(x); });
+    const err = el('div', { className: 'pn-err' });
+    const ok = el('button', { type: 'button', className: 'pn-pri', textContent: '💾 Guardar' }), no = el('button', { type: 'button', textContent: 'Cerrar' });
+    no.addEventListener('click', () => f.remove());
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; err.textContent = '';
+      const cuerpo = {}; Object.keys(campos).forEach(k => { cuerpo[k] = campos[k].value; });
+      try { const r = await llamar('POST', `/app/panel/${tipo}/${nid}/negocio`, { campos: cuerpo, logo_b64: logo64 || undefined }); f.remove(); window.alert(r.mensaje); } catch (e) { err.textContent = e.message; ok.disabled = false; }
+    });
+    form.append(zona, arch, err, el('div', { className: 'pn-pie' }, ok, no));
+  }
+  async function ponerLogo(div, tipo, nid) {
+    try { const r = await fetch(base + `/app/panel/${tipo}/${nid}/logo`, { headers: { Authorization: 'Bearer ' + token() } }); if (!r.ok) return; const u = URL.createObjectURL(await r.blob()); urlsFoto.push(u); div.style.backgroundImage = `url("${u}")`; div.textContent = ''; } catch (_) { /* sin logo */ }
   }
 
   /* ---------------- Acceso rápido desde las pestañas Restaurantes, Tiendas y Servicios ---------------- */
-  const DONDE = { restaurante: '#restaurantes', tienda: '#tiendas', solicitud: '#explorar' };
+  const DONDE = { restaurante: '#restaurantes', tienda: '#tiendas', solicitud: '#explorar', alquiler: '#explorar' };
   async function accesos() {
     document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
     if (!token()) return;
@@ -318,10 +409,10 @@
     document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
     Object.keys(DONDE).forEach(tipo => {
       const seccion = document.querySelector(DONDE[tipo]); const propios = items.filter(i => i.tipo === tipo && !/elimin/i.test(i.estado || '')); if (!seccion || !propios.length) return;
-      const caja = el('div', { className: 'pn-acceso pn-borrador' }, el('b', { textContent: tipo === 'restaurante' ? '🍽️ Administra tu restaurante' : tipo === 'tienda' ? '🛍️ Administra tu tienda' : '📋 Tus publicaciones' }));
+      const caja = el('div', { className: 'pn-acceso pn-borrador' }, el('b', { textContent: tipo === 'restaurante' ? '🍽️ Administra tu restaurante' : tipo === 'tienda' ? '🛍️ Administra tu tienda' : tipo === 'alquiler' ? '🔧 Tus objetos en alquiler' : '📋 Tus publicaciones' }));
       propios.forEach(i => {
-        const b = el('button', { type: 'button', className: 'pn-pri', textContent: tipo === 'solicitud' ? '✏️ Modificar' : 'Abrir mi panel', style: 'margin:6px 8px 0 0;cursor:pointer;border-radius:10px;border:1px solid #2fbf8f;background:#2fbf8f;color:#fff;padding:8px 12px;font-weight:700' });
-        b.addEventListener('click', () => tipo === 'solicitud' ? editarPublicacion(i.id) : abrir(tipo, i.id));
+        const b = el('button', { type: 'button', className: 'pn-pri', textContent: tipo === 'solicitud' || tipo === 'alquiler' ? '✏️ Modificar' : 'Abrir mi panel', style: 'margin:6px 8px 0 0;cursor:pointer;border-radius:10px;border:1px solid #2fbf8f;background:#2fbf8f;color:#fff;padding:8px 12px;font-weight:700' });
+        b.addEventListener('click', () => tipo === 'solicitud' ? editarPublicacion(i.id) : tipo === 'alquiler' ? editarAlquiler(i.id) : abrir(tipo, i.id));
         caja.append(el('div', {}, el('span', { textContent: i.titulo + ' · ' + (i.estado || '') + '  ' }), b));
       });
       seccion.prepend(caja);
@@ -357,5 +448,5 @@
   window.addEventListener('circula:logout', () => { misItems = null; });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigilarFicha); else vigilarFicha();
 
-  window.CirculaPanel = { abrir, editarPublicacion, accesos };
+  window.CirculaPanel = { abrir, editarPublicacion, editarAlquiler, datosNegocio, accesos };
 })();
