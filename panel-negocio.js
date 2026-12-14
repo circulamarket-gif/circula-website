@@ -16,7 +16,7 @@
     .pn-caja button{cursor:pointer;border-radius:10px;border:1px solid #2fbf8f;padding:8px 12px;font-weight:700;background:#fff;color:#173e3d;font:inherit;font-weight:700}
     .pn-caja button.pn-pri{background:#2fbf8f;color:#fff}.pn-caja button.pn-rojo{border-color:#b3261e;color:#b3261e}
     .pn-caja button[disabled]{opacity:.5;cursor:wait}
-    .pn-borrador{background:#fff;border:1px solid #cfe6dc;border-radius:14px;padding:10px 14px;margin:8px 0}
+    .pn-mio{position:sticky;top:0;z-index:40}.pn-borrador{background:#fff;border:1px solid #cfe6dc;border-radius:14px;padding:10px 14px;margin:8px 0}
     .pn-borrador summary{cursor:pointer;font-weight:800;color:#173e3d}
     .pn-aviso{color:#8a5a00;font-size:.92em;margin:2px 0}.pn-ok{color:#1d7a55;font-weight:700}
     .pn-cat{margin:18px 0 6px;display:flex;align-items:center;gap:8px}.pn-cat h3{margin:0;color:#173e3d}
