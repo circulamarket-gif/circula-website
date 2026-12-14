@@ -1,0 +1,47 @@
+/* CIRCULA · campana de notificaciones (web). Aparece solo con la sesión iniciada. */
+#circula-campana { position: relative; display: inline-flex; align-items: center; margin-left: 8px; }
+#circula-campana[hidden] { display: none; }
+.cb-boton { position: relative; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(15, 107, 87, .18); background: #fff; color: #0f6b57; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 19px; line-height: 1; padding: 0; }
+.cb-boton:hover, .cb-boton:focus-visible { background: #e8fbf5; outline: 2px solid #22c6a3; outline-offset: 1px; }
+.cb-boton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cb-insignia { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d64550; color: #fff;
+  font: 700 11px/18px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.cb-insignia[hidden] { display: none; }
+.cb-boton.cb-suena svg { animation: cb-campaneo 1.1s ease-in-out 1; transform-origin: 50% 15%; }
+@keyframes cb-campaneo { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } }
+
+.cb-panel { position: fixed; top: 66px; right: 12px; width: min(390px, calc(100vw - 24px)); max-height: min(70vh, 560px); display: flex; flex-direction: column;
+  background: #fff; border: 1px solid rgba(15, 107, 87, .16); border-radius: 18px; box-shadow: 0 18px 48px rgba(10, 60, 50, .22); z-index: 1300; overflow: hidden; }
+.cb-panel[hidden] { display: none; }
+.cb-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #e3f1ed; }
+.cb-cabeza strong { font-size: 15px; color: #0b3b32; }
+.cb-cabeza button { border: 0; background: none; color: #0f6b57; font: 600 12.5px system-ui, sans-serif; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+.cb-cabeza button:hover { background: #e8fbf5; }
+.cb-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.cb-vacio { padding: 26px 16px; text-align: center; color: #5f7f78; font-size: 14px; }
+.cb-item { display: flex; gap: 10px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eef6f3; background: #fff; padding: 11px 14px; cursor: pointer; font: inherit; color: inherit; }
+.cb-item:hover, .cb-item:focus-visible { background: #f2fcf9; outline: none; }
+.cb-item.cb-nuevo { background: #f6fffc; }
+.cb-icono { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; background: #e3f7f1; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.cb-texto { min-width: 0; flex: 1; }
+.cb-titulo { display: block; font-size: 13.5px; color: #0b3b32; }
+.cb-item.cb-nuevo .cb-titulo { font-weight: 700; }
+.cb-cuerpo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; color: #4d6e66; margin-top: 2px; }
+.cb-hora { display: block; font-size: 11px; color: #86a39b; margin-top: 3px; }
+.cb-punto { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #d64550; align-self: center; }
+
+.cb-dialogo { border: 0; border-radius: 18px; padding: 0; width: min(420px, calc(100vw - 28px)); box-shadow: 0 22px 60px rgba(8, 50, 42, .3); }
+.cb-dialogo::backdrop { background: rgba(8, 40, 34, .35); }
+.cb-dialogo form { padding: 20px 20px 16px; display: grid; gap: 10px; }
+.cb-dialogo h3 { margin: 0; font-size: 17px; color: #0b3b32; }
+.cb-dialogo p { margin: 0; font-size: 14px; color: #3f625a; white-space: pre-line; }
+.cb-dialogo textarea { width: 100%; min-height: 64px; border: 1px solid #cfe5df; border-radius: 10px; padding: 8px; font: inherit; box-sizing: border-box; }
+.cb-botones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.cb-botones button { border-radius: 999px; padding: 9px 16px; font: 600 13.5px system-ui, sans-serif; cursor: pointer; border: 1px solid #0f6b57; background: #fff; color: #0f6b57; }
+.cb-botones button.cb-si { background: #0f6b57; color: #fff; }
+.cb-botones button:disabled { opacity: .55; cursor: default; }
+.cb-estado { font-size: 12.5px; color: #4d6e66; min-height: 1em; }
+
+@media (max-width: 520px) { .cb-panel { top: 60px; right: 8px; left: 8px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .cb-boton.cb-suena svg { animation: none; } }

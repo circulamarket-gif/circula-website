@@ -1,0 +1,26 @@
+/* CIRCULA · skin navideño (muy sutil). Se activa solo cuando navidad.js pone la clase «skin-navidad» en <html>.
+   Nada de esto recibe clics: guirnalda y nieve usan pointer-events:none y no empujan el contenido. */
+:root { --nv-rojo: #c4545d; --nv-oro: #e2b65a; --nv-menta: #22c6a3; --nv-pino: #2f7d5b; }
+
+#circula-guirnalda {
+  position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 1150; pointer-events: none;
+  background-repeat: repeat-x; background-size: 132px 14px; opacity: .8;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='132' height='14' viewBox='0 0 132 14'><path d='M0 1 Q16.5 11 33 1 T66 1 T99 1 T132 1' fill='none' stroke='%232f7d5b' stroke-opacity='.55' stroke-width='1'/><g stroke-opacity='.25' stroke='%23fff'><circle cx='16.5' cy='7' r='2.3' fill='%23c4545d'/><circle cx='49.5' cy='7' r='2.3' fill='%23e2b65a'/><circle cx='82.5' cy='7' r='2.3' fill='%2322c6a3'/><circle cx='115.5' cy='7' r='2.3' fill='%23ffffff' stroke='%23aab' stroke-opacity='.5'/></g></svg>");
+  animation: nv-parpadeo 5s ease-in-out infinite;
+}
+@keyframes nv-parpadeo { 0%, 100% { opacity: .62; } 50% { opacity: .9; } }
+
+#circula-nieve { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; opacity: .75; }
+
+/* Detalles mínimos de marca */
+html.skin-navidad .brand small::after { content: " 🎄"; font-size: .9em; opacity: .9; }
+html.skin-navidad .cb-boton::after {
+  content: ""; position: absolute; top: -2px; left: -2px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--nv-rojo); box-shadow: 0 0 0 2px #fff, 9px 0 0 -3px var(--nv-oro); opacity: .9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #circula-guirnalda { animation: none; opacity: .7; }
+  #circula-nieve { display: none; }
+}
+@media print { #circula-guirnalda, #circula-nieve { display: none; } }
