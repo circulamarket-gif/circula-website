@@ -14,10 +14,7 @@
 
 /* Detalles mínimos de marca */
 html.skin-navidad .brand small::after { content: " 🎄"; font-size: .9em; opacity: .9; }
-html.skin-navidad .cb-boton::after {
-  content: ""; position: absolute; top: -2px; left: -2px; width: 9px; height: 9px; border-radius: 50%;
-  background: var(--nv-rojo); box-shadow: 0 0 0 2px #fff, 9px 0 0 -3px var(--nv-oro); opacity: .9;
-}
+/* (se quitó el puntito rojo de adorno sobre la campana: se confundía con un aviso sin leer) */
 
 @media (prefers-reduced-motion: reduce) {
   #circula-guirnalda { animation: none; opacity: .7; }

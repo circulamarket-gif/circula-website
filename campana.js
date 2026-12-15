@@ -6,7 +6,7 @@
   const base = String(cfg.apiBaseUrl || '').replace(/\/$/, '');
   const $ = (s, r = document) => r.querySelector(s);
   const token = () => sessionStorage.getItem('circula_access_token');
-  const ICONO = { coincidencia: '🤝', sala: '💬', negocio: '🧾', motivo: '📝', plan: '📅', buzon: '📬', cuenta: '🔔', asistente: '💬', caso: '💬' };
+  const ICONO = { coincidencia: '🤝', sala: '💬', negocio: '🧾', motivo: '📝', plan: '📅', buzon: '📬', publicacion: '📄', cuenta: '🔔', asistente: '💬', caso: '💬' };
   const CAMPANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
   let raiz = null, boton = null, insignia = null, panel = null, lista = null, dialogo = null, temporizador = null, ultimoConteo = 0, abierto = false;
 
@@ -113,6 +113,16 @@
   // ------------------------------------------------------------ a dónde lleva cada aviso
   const alChat = (texto, etiqueta) => window.dispatchEvent(new CustomEvent('circula:chat-send', { detail: { texto, etiqueta } }));
   const tocar = (selector) => { const el = $(selector); if (el) el.click(); };
+  // Te lleva a «Mi sesión» y abre el editor de ESA publicación (aprobada: para revisarla; rechazada: para corregirla).
+  function abrirPublicacion(id) {
+    tocar('.nav-account');
+    let intentos = 0;
+    const t = setInterval(() => {
+      const P = window.CirculaPanel; intentos++;
+      if (P && typeof P.editarPublicacion === 'function') { clearInterval(t); P.editarPublicacion(id); }
+      else if (intentos > 20) clearInterval(t);
+    }, 250);
+  }
   async function abrir(item) {
     cerrar();
     if (!item.leido) { try { await pedir('/notificaciones/' + encodeURIComponent(item.id) + '/leida', { method: 'POST' }); item.leido = true; } catch (_) {} contador(); }
@@ -122,6 +132,7 @@
       case 'sala': alChat('/sala ' + d.id, 'Sala #' + d.id); break;
       case 'negocio': alChat('/negocio ' + d.id, 'Negocio #' + d.id); break;
       case 'motivo': alChat('/motivo ' + d.id, 'Motivo #' + d.id); break;
+      case 'publicacion': abrirPublicacion(d.id); break;
       case 'plan': tocar('#mi-suscripcion-nav') || tocar('.nav-account'); break;
       case 'asistente': case 'caso': tocar('button[data-view="asistente"]:not([data-auth-mode])'); break;
       default: tocar('.nav-account');                                  // cuenta, buzón y cualquier aviso nuevo: tu espacio en CIRCULA
