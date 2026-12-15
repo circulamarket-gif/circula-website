@@ -93,7 +93,7 @@
     if (!s.menu_en_tarjeta && items.length) {
       const lista = el('div', { className: 'ms-filas' });
       items.forEach(it => {
-        const fila = el('div', { className: 'ms-fila' }, el('span', { textContent: it.titulo || ('#' + it.id) }), menu3(it, () => { fila.remove(); if (!lista.children.length) caja.remove(); }));
+        const fila = el('div', { className: 'ms-fila' }, el('span', { textContent: ((it.tipo === 'solicitud' || it.tipo === 'alquiler') ? 'N.º ' + it.id + ' · ' : '') + (it.titulo || ('#' + it.id)) }), menu3(it, () => { fila.remove(); if (!lista.children.length) caja.remove(); }));
         lista.append(fila);
       });
       caja.append(lista);
@@ -129,7 +129,7 @@
     });
     (e.alertas || []).forEach(a => {
       const caja = el('div', { className: 'ms-alerta' }, el('strong', { textContent: '🔔 ' + a.titulo }), el('p', { textContent: a.texto }));
-      const b = el('button', { type: 'button', className: 'button soft', textContent: a.accion.texto }); b.addEventListener('click', () => irAlAsistente(a.accion.mensaje));
+      const b = el('button', { type: 'button', className: 'button soft', textContent: a.accion.texto }); b.addEventListener('click', () => { const ed = a.accion.editar, P = window.CirculaPanel; if (ed && P && typeof P.editarPublicacion === 'function') P.editarPublicacion(ed.id); else irAlAsistente(a.accion.mensaje); });
       caja.append(b); sec.append(caja);
     });
     return sec;

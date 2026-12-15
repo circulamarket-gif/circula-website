@@ -85,14 +85,25 @@
     try { poner((await pedir('/notificaciones/contador')).no_leidos || 0); }
     catch (e) { if (e.status === 401 || e.status === 404) destruir(); }
   }
+  let verLeidas = false;
   async function cargar() {
     if (!lista) return;
     try {
       const d = await pedir('/notificaciones?limite=30');
       lista.replaceChildren();
       if (!d.items.length) { const v = document.createElement('li'); v.className = 'cb-vacio'; v.textContent = 'No tienes notificaciones por ahora.'; lista.append(v); return; }
+      const leidas = d.items.filter(i => i.leido).length;
+      lista.classList.toggle('cb-ocultar-leidas', !verLeidas);
+      if (leidas) {
+        const t = document.createElement('li'); t.className = 'cb-alterna';
+        const tb = document.createElement('button'); tb.type = 'button';
+        tb.textContent = verLeidas ? 'Ocultar las ya leídas' : 'Ver las ya leídas (' + leidas + ')';
+        tb.addEventListener('click', () => { verLeidas = !verLeidas; cargar(); });
+        t.append(tb); lista.append(t);
+      }
+      if (!verLeidas && leidas === d.items.length) { const v = document.createElement('li'); v.className = 'cb-vacio'; v.textContent = 'No tienes avisos nuevos. ✅'; lista.append(v); }
       for (const item of d.items) {
-        const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button';
+        const li = document.createElement('li'); li.className = item.leido ? 'cb-leida' : ''; const b = document.createElement('button'); b.type = 'button';
         b.className = 'cb-item' + (item.leido ? '' : ' cb-nuevo');
         const ic = document.createElement('span'); ic.className = 'cb-icono'; ic.textContent = iconoDe(item);
         const tx = document.createElement('span'); tx.className = 'cb-texto';

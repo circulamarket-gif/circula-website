@@ -45,3 +45,8 @@
 
 @media (max-width: 520px) { .cb-panel { top: 60px; right: 8px; left: 8px; width: auto; } }
 @media (prefers-reduced-motion: reduce) { .cb-boton.cb-suena svg { animation: none; } }
+
+.cb-ocultar-leidas .cb-leida { display: none; }
+.cb-leida .cb-item { opacity: .7; }
+.cb-alterna { text-align: center; padding: 6px; border-bottom: 1px solid #eef6f3; }
+.cb-alterna button { border: 0; background: none; color: #0f766e; font: inherit; font-size: .8rem; cursor: pointer; text-decoration: underline; }
