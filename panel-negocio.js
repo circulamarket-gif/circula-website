@@ -400,12 +400,14 @@
   }
 
   /* ---------------- Acceso rápido desde las pestañas Restaurantes, Tiendas y Servicios ---------------- */
+  /* /app/servicios devuelve TARJETAS y cada una trae sus publicaciones en «items»; aquí se juntan todas en una sola lista. */
+  const aplanar = j => ((j && j.items) || []).flatMap(c => Array.isArray(c.items) ? c.items : (c.tipo ? [c] : []));
   const DONDE = { restaurante: '#restaurantes', tienda: '#tiendas', solicitud: '#explorar', alquiler: '#explorar' };
   async function accesos() {
     document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
     if (!token()) return;
     let items = [];
-    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); if (!r.ok) return; items = (await r.json()).items || []; } catch (_) { return; }
+    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); if (!r.ok) return; items = aplanar(await r.json()); } catch (_) { return; }
     document.querySelectorAll('.pn-acceso').forEach(n => n.remove());
     Object.keys(DONDE).forEach(tipo => {
       const seccion = document.querySelector(DONDE[tipo]); const propios = items.filter(i => i.tipo === tipo && !/elimin/i.test(i.estado || '')); if (!seccion || !propios.length) return;
@@ -426,7 +428,7 @@
   let misItems = null;
   async function cargarMisItems() {
     if (!token()) { misItems = null; return []; }
-    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); misItems = r.ok ? ((await r.json()).items || []) : []; } catch (_) { misItems = []; }
+    try { const r = await fetch(base + '/app/servicios', { headers: { Authorization: 'Bearer ' + token() } }); misItems = r.ok ? aplanar(await r.json()) : []; } catch (_) { misItems = []; }
     return misItems;
   }
   async function marcarFicha(vista) {
