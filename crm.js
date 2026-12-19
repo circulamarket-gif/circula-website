@@ -337,6 +337,7 @@
         b.append(node('strong','Sala #'+s.id+' · '+s.titulo),node('small',(s.estado==='Esperando_broker'?'Esperando asesor':s.estado)+' · '+(s.broker||'sin asesor')));
         if(s.atiende_virtual)b.append(node('span','🤖 atiende el asesor virtual','badge'));
         if(s.requiere_humano)b.append(node('span','⚠️ requiere a una persona: '+s.motivo_escalada,'badge'));
+        if(s.vendedor_sin_respuesta)b.append(node('span','⏰ vendedor sin responder '+s.recordatorios+'/'+s.recordatorios_max+(s.vendedor_penalizado?' · calificación bajada':''),'badge'));
         b.addEventListener('click',()=>openSala(s.id));return b;}));
     }catch(e){message(e.message);}
   }
@@ -346,6 +347,7 @@
       const d=await api('/crm/salas/'+id);const s=d.sala;const box=$('#sala-detail');
       const head=node('div');head.append(node('h2','Sala #'+s.id+' · '+s.titulo),node('p',s.estado+(s.broker?' · Asesor: '+s.broker:'')+(s.resultado?' · '+s.resultado:''),'detail-meta'));
       if(s.requiere_humano)head.append(node('p','⚠️ El asesor virtual pidió a una persona: '+s.motivo_escalada,'notice'));
+      if(s.vendedor_sin_respuesta)head.append(node('p','⏰ El vendedor no responde: '+s.recordatorios+' de '+s.recordatorios_max+' avisos.'+(s.vendedor_penalizado?' Su calificación ya bajó a 1 estrella.':''),'notice'));
       const acts=node('div',undefined,'inline');
       if(s.estado!=='Cerrada'){
         if(has('tomar_casos')&&(!s.broker_id||s.atiende_virtual))acts.append(button(s.atiende_virtual?'Quitarle la sala al asesor virtual':'Tomar sala',async()=>{try{await api(`/crm/salas/${id}/tomar`,{method:'POST',body:{}});message('Sala tomada.');openSala(id);listSalas();}catch(e){message(e.message);}},'button primary'));
