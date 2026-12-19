@@ -20,7 +20,7 @@
     return payload;
   }
   let _msgTimer;
-  function message(text, target = $('#global-message')) { target.textContent = text || ''; if (target.id === 'global-message') { clearTimeout(_msgTimer); if (text) _msgTimer = setTimeout(() => { target.textContent = ''; }, 6000); } }
+  function message(text, target = $('#global-message')) { target.textContent = text || ''; if (target.id === 'global-message') { const st = target.style; st.position='fixed'; st.top='12px'; st.left='50%'; st.transform='translateX(-50%)'; st.zIndex='9999'; st.maxWidth='90vw'; st.boxShadow='0 4px 16px rgba(0,0,0,.25)'; st.display = text ? '' : 'none'; } if (target.id === 'global-message') { clearTimeout(_msgTimer); if (text) _msgTimer = setTimeout(() => { target.textContent = ''; }, 6000); } }
   function node(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
   function button(text, action, cls = 'button subtle') { const b = node('button', text, cls); b.type = 'button'; b.addEventListener('click', action); return b; }
   function has(permission) { return state.user?.rol === 'superadministrador' || state.permissions.has('*') || state.permissions.has(permission); }
@@ -133,6 +133,7 @@
           return;          // si cambió el estado/asesor pero la persona está escribiendo, se espera a que termine
         }
       }
+      const y0 = !silent && state.selectedCase === id ? window.scrollY : null;   // al recargar el mismo caso (asignar, responder…) la pantalla no salta
       const keep = silent && state.selectedCase === id ? { v: fields().map(e => e.value), f: fields().indexOf(document.activeElement), y: window.scrollY } : null;
       state.selectedCase = id; state.caseSig = sig; state.caseStruct = `${id}:` + JSON.stringify([c.estado, c.broker_id]);
       detail.replaceChildren();
@@ -148,7 +149,7 @@
         if (has('asignar_casos')) {
           const select = node('select'); select.setAttribute('aria-label','Asignar a broker');
           state.team.filter(x => x.rol === 'broker' && x.activo).forEach(p => { const o=node('option',p.nombre);o.value=p.id;select.append(o); });
-          if (select.options.length) actions.append(select, button('Asignar', async () => { try { await api(`/crm/casos/${id}/asignar`, {method:'POST',body:{staff_id:Number(select.value)}}); await openCase(id); await refreshCases(true); } catch(e) { message(e.message); } }));
+          if (select.options.length) actions.append(select, button('Asignar', async () => { try { await api(`/crm/casos/${id}/asignar`, {method:'POST',body:{staff_id:Number(select.value)}}); const quien = select.options[select.selectedIndex]?.textContent || 'el asesor'; await openCase(id); message('Caso asignado a ' + quien + '.'); await refreshCases(true); } catch(e) { message(e.message); } }));
         }
         detail.append(actions);
         const targets = node('select'); targets.setAttribute('aria-label','Destinatario');
@@ -160,12 +161,13 @@
         if (has('trasladar_casos')) {
           const code=node('input');code.placeholder='Código CIRCULA del vendedor/proveedor';code.maxLength=40;
           const transferText=node('textarea');transferText.placeholder='Necesidad que vas a trasladar';transferText.maxLength=2000;
-          const transfer=button('Trasladar al vendedor',async()=>{try{const r=await api(`/crm/casos/${id}/trasladar`,{method:'POST',body:{codigo:code.value,texto:transferText.value}});message(r.mensaje||'Necesidad trasladada.');await openCase(id);}catch(e){message(e.message);}},'button subtle');
+          const transfer=button('Trasladar al vendedor',async()=>{try{const r=await api(`/crm/casos/${id}/trasladar`,{method:'POST',body:{codigo:code.value,texto:transferText.value}});message(r.mensaje||'Necesidad trasladada.');await openCase(id);}catch(e){message(e.message+(/No existe la cuenta/.test(e.message)?' Revisa el código: debe ser el de una cuenta real (CIRC-0000X) registrada en CIRCULA.':''));}},'button subtle');
           reply.append(node('small','Canaliza la necesidad sin compartir datos personales.'),code,transferText,transfer);
         }
         if (has('cerrar_casos')) reply.append(button('Cerrar caso',async()=>{try{await api(`/crm/casos/${id}/cerrar`,{method:'POST',body:{}});await refreshCases(true);await openCase(id); }catch(e){message(e.message);}},'button subtle'));
         detail.append(reply);
       }
+      if (y0 !== null) window.scrollTo(0, y0);
       if (keep) {
         const now = fields();
         if (now.length === keep.v.length) { now.forEach((e, i) => { if (keep.v[i] && e.tagName !== 'SELECT') e.value = keep.v[i]; else if (e.tagName === 'SELECT' && [...e.options].some(o => o.value === keep.v[i])) e.value = keep.v[i]; }); if (keep.f >= 0) now[keep.f].focus({ preventScroll: true }); }
