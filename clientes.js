@@ -231,6 +231,7 @@
       if (pu.suspender) acc.append(formAccion(codigo, 'Suspender cuenta', 'suspender', 'Cuenta suspendida.'), formAccion(codigo, 'Reactivar cuenta', 'reactivar', 'Cuenta reactivada.'));
       if (pu.notas) acc.append(formAccion(codigo, 'Guardar nota', 'nota', 'Nota guardada.', { soloTexto: true }));
       if (acc.childElementCount > 1) box.append(acc); else box.append(seccion('Acciones', linea('Tu rol solo puede consultar esta ficha.')));
+      if (window.dirPanelDatos) { const datos = await window.dirPanelDatos(codigo); if (datos) box.append(datos); }   // DIRECTORIO: datos de la cuenta y eliminar
       if (pu.cambiar_correo) box.append(await correoPanel(codigo));
       if (pu.cambiar_celular) box.append(await celularPanel(codigo));
       box.append(seccion('Notas internas', ...((f.notas || []).length ? f.notas.map(n => linea(`${n.fecha} · ${n.actor}: ${n.detalle}`)) : [linea('—')])));
@@ -257,4 +258,5 @@
     catch (err) { message(err.message, $('#cl-manual-msg')); }
   });
   document.querySelector('#tabs [data-tab="clientes"]').addEventListener('click', () => { alertas(); manualInfo(); });
+  window.cliFicha = ficha;   // DIRECTORIO: para abrir una ficha desde «Equipo y clientes» o desde un enlace #clientes/CIRC-10010
 })();

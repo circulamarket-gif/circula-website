@@ -45,7 +45,7 @@
         <button data-tab="inicio" class="selected" data-permission="ver_dashboard">Resumen</button>
         <button data-tab="casos" data-any="ver_casos_todos,ver_casos_propios">Conversaciones</button>
         <button data-tab="moderacion" data-permission="moderar_publicaciones">Publicaciones por aprobar</button>
-        <button data-tab="equipo" data-permission="supervisar_brokers">Equipo</button>
+        <button data-tab="equipo" data-any="supervisar_brokers,equipo.directorio,clientes.ver">Equipo y clientes</button>
         <button data-tab="usuarios" data-permission="gestionar_usuarios">Usuarios y permisos</button>
         <button data-tab="embajadores" data-permission="gestionar_embajadores">Embajadores</button>
         <button data-tab="salas" data-any="ver_casos_todos,ver_casos_propios">Salas y coincidencias</button>
@@ -74,8 +74,14 @@
         <div class="workspace"><div id="listing-review-list" class="case-list panel"></div><article id="listing-review-detail" class="panel detail"><p class="empty">Elige una publicación para revisarla.</p></article></div>
       </section>
       <section id="tab-equipo" class="tab-panel" hidden>
-        <div class="page-heading"><div><p class="eyebrow">COORDINACIÓN</p><h1>Equipo</h1><p class="muted">Disponibilidad del personal y brokers.</p></div><button id="refresh-team" class="button subtle">Actualizar</button></div>
-        <div class="panel table-wrap"><table><thead><tr><th>Nombre</th><th>Código de equipo</th><th>Rol</th><th>Estado</th><th>Última actualización</th></tr></thead><tbody id="team-rows"></tbody></table></div>
+        <div class="page-heading"><div><p class="eyebrow">COORDINACIÓN</p><h1>Equipo y clientes</h1><p class="muted">Disponibilidad del personal y brokers, y los clientes registrados con acceso directo a su ficha.</p></div><button id="refresh-team" class="button subtle">Actualizar</button></div>
+        <div class="panel table-wrap" id="team-panel"><table><thead><tr><th>Nombre</th><th>Código de equipo</th><th>Rol</th><th>Estado</th><th>Última actualización</th></tr></thead><tbody id="team-rows"></tbody></table></div>
+        <div class="panel" id="dir-clientes" hidden>
+          <div class="panel-heading"><div><p class="eyebrow">CLIENTES</p><h2>Clientes registrados</h2><p class="muted">Del más reciente al más antiguo. Toca un código para abrir su ficha, donde se edita, se bloquea o se elimina según tu rol.</p></div></div>
+          <form id="dir-form" class="inline"><input id="dir-q" placeholder="Código, nombre, correo o teléfono" maxlength="80" style="flex:1"><button class="button primary">Buscar</button><button id="dir-limpiar" class="button subtle" type="button">Ver todos</button><label class="inline" id="dir-elim-box" hidden><input type="checkbox" id="dir-elim"> Ver eliminadas</label></form>
+          <div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Municipio</th><th>Plan</th><th>Estado</th><th>Registrado</th></tr></thead><tbody id="dir-rows"></tbody></table></div>
+          <div class="inline"><button id="dir-prev" class="button subtle" type="button">← Anteriores</button><span id="dir-info" class="muted"></span><button id="dir-next" class="button subtle" type="button">Siguientes →</button></div>
+        </div>
       </section>
       <section id="tab-usuarios" class="tab-panel" hidden>
         <div class="page-heading"><div><p class="eyebrow">ACCESOS</p><h1>Crear usuario interno</h1><p class="muted">La contraseña se guarda protegida. El servidor decide los permisos de cada cuenta.</p></div></div>
@@ -192,7 +198,7 @@
   <div id="drawer-bg" class="drawer-bg" hidden></div>
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
-  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261208"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261207"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
+  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261217"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261217"></script><script src="directorio.js?v=20261217"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
 <script src="pedidos.js?v=20261210"></script><script src="cierre-broker.js?v=20261211"></script><script src="autocodigo.js?v=20261209"></script>
 </body>
 </html>

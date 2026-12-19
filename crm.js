@@ -29,7 +29,7 @@
     $$('#tabs [data-tab]').forEach(b => b.classList.toggle('selected', b.dataset.tab === name));
     if (name === 'casos') refreshCases();
     if (name === 'inicio') refreshDashboard();
-    if (name === 'equipo') refreshTeam();
+    if (name === 'equipo') { if (has('supervisar_brokers') || has('equipo.directorio')) refreshTeam(); if (window.dirAbrirTab) window.dirAbrirTab(); }  // DIRECTORIO
     if (name === 'usuarios') refreshUsers();
     if (name === 'buzon') refreshInbox();
     if (name === 'permisos') refreshPermissions();
@@ -176,7 +176,7 @@
   async function refreshTeam() {
     try {
       const data=await api('/crm/personal');state.team=data.items||[];
-      $('#team-rows').replaceChildren(...state.team.map(p=>{const tr=node('tr');[p.nombre,p.codigo_equipo||'—',roleName[p.rol]||p.rol,statusName[p.estado]||p.estado,p.actualizado||'—'].forEach(v=>tr.append(node('td',v)));return tr;}));
+      const esDir=['superadministrador','manager_general'].includes(state.user?.rol);$('#team-rows').replaceChildren(...state.team.map(p=>{const tr=node('tr');[p.nombre,p.codigo_equipo||'—',roleName[p.rol]||p.rol,statusName[p.estado]||p.estado,p.actualizado||'—'].forEach((v,i)=>{const td=node('td');if(i===0&&esDir&&p.id)td.append(button(v,()=>openFicha(p.id),'link-button'));else td.textContent=v;tr.append(td);});return tr;}));
       $('#team-count').textContent=state.team.filter(p=>p.rol==='broker').length;
     } catch(error){message(error.message);}
   }
@@ -458,6 +458,6 @@
   }
   $('#sec-form').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;const d=Object.fromEntries(new FormData(f));
     try{await api('/crm/mi-pregunta',{method:'POST',body:{...d,pregunta_id:Number(d.pregunta_id)}});f.reset();message('Pregunta de seguridad guardada.',$('#sec-msg'));loadSecurity();}catch(er){message(er.message,$('#sec-msg'));}});
-  window.__crm = { api, node, button, message, $, $$, has, tab, openCase, refreshCases, state, showApp };
+  window.__crm = { api, node, button, message, $, $$, has, tab, openCase, refreshCases, state, showApp, openFicha };
   restore();
 })();
