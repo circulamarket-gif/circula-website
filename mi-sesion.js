@@ -29,6 +29,7 @@
     .ms-menu{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid #cfe3db;border-radius:12px;box-shadow:0 10px 28px #0003;min-width:200px;padding:4px;display:grid}
     .ms-menu[hidden]{display:none}.ms-menu button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:#173e3d}
     .ms-menu button:hover{background:#eef9f4}.ms-menu .ms-del{color:#b3261e}
+    .ms-estrellas{display:flex;gap:4px;margin:6px 0}.ms-estrellas button{border:0;background:none;font-size:26px;cursor:pointer;color:#c9d3d0;padding:0}.ms-estrellas button.on{color:#f2b705}
     #ms-servicios ul{margin:4px 0 0 18px;padding:0} #ms-servicios .ms-ben{font-size:.9em;color:#33524c}` }));
 
   async function pedir() {
@@ -147,6 +148,29 @@
     return sec;
   }
 
+  function dibujarCalificaciones(items) {
+    const sec = el('section', { id: 'ms-calificaciones' }, el('h3', { textContent: 'Califica tu negocio' }),
+      el('p', { className: 'section-intro', textContent: 'Puedes calificar a la otra parte en cualquier momento y cambiar tu calificación hasta 24 horas después de recibido el objeto. Si no calificas, se aplican 4 estrellas.' }));
+    items.forEach(n => {
+      const caja = el('div', { className: 'ms-item ' + (n.falta_calificar ? 'pendiente' : 'ok') }, el('h4', { textContent: `🧾 #${n.negocio_id} · ${n.titulo || 'Negocio'}` }));
+      const estado = el('p', { className: 'ms-ben' });
+      const barra = el('div', { className: 'ms-estrellas' });
+      const pintar = v => { [...barra.children].forEach((b, i) => b.classList.toggle('on', i < v)); };
+      const texto = x => { estado.textContent = x.estrellas ? `Tu calificación a ${x.calificas_a}: ${x.estrellas}★${x.automatica ? ' (automática)' : ''}` + (x.editable ? (x.editable_hasta ? ` · puedes cambiarla hasta ${x.editable_hasta.slice(0, 16)}` : ' · puedes cambiarla hasta 24 h después de recibir el objeto') : ' · ya no se puede cambiar') : (x.editable ? `Califica al ${x.calificas_a}.` : 'El plazo terminó.'); };
+      for (let i = 1; i <= 5; i++) {
+        const b = el('button', { type: 'button', textContent: '★', title: i + ' estrella' + (i > 1 ? 's' : '') });
+        b.disabled = !n.editable;
+        b.addEventListener('click', async () => {
+          try { const r = await llamar('/app/calificaciones/calificar', { negocio_id: n.negocio_id, estrellas: i }); n.estrellas = r.estrellas; n.automatica = false; n.editable_hasta = r.editable_hasta && r.editable_hasta.startsWith('hasta') ? '' : r.editable_hasta; caja.className = 'ms-item ok'; pintar(i); texto(n); }
+          catch (e) { window.alert(e.message); }
+        });
+        barra.append(b);
+      }
+      pintar(n.estrellas || 0); texto(n); caja.append(barra, estado); sec.append(caja);
+    });
+    return sec;
+  }
+
   function asegurarTitulo(vista) {
     if (vista.querySelector('#ms-titulo')) return;
     vista.prepend(el('div', { id: 'ms-titulo' }, el('strong', { textContent: 'MI SESIÓN CIRCULA' }), el('img', { src: 'assets/circula_logo.jpg', alt: 'Logo de CIRCULA' })));
@@ -170,7 +194,8 @@
       if (solicitudes) solicitudes.after(sec); else vista.append(sec);
       let ultimo = sec;
       try { const e = await pedirJson('/app/publicaciones/estado'); if (e.hay_publicaciones && !vista.querySelector('#ms-estado')) { const n = dibujarEstado(e); ultimo.after(n); ultimo = n; } } catch (_) { /* sin gráfica */ }
-      try { const q = await pedirJson('/app/pedidos'); if ((q.items || []).length && !vista.querySelector('#ms-pedidos')) ultimo.after(dibujarPedidos(q.items)); } catch (_) { /* sin pedidos */ }
+      try { const q = await pedirJson('/app/pedidos'); if ((q.items || []).length && !vista.querySelector('#ms-pedidos')) { const n = dibujarPedidos(q.items); ultimo.after(n); ultimo = n; } } catch (_) { /* sin pedidos */ }
+      try { const q = await pedirJson('/app/calificaciones'); const l = (q.items || []).filter(x => x.estrellas || x.editable); if (l.length && !vista.querySelector('#ms-calificaciones')) ultimo.after(dibujarCalificaciones(l)); } catch (_) { /* sin calificaciones */ }
     } catch (_) { /* se reintenta en el próximo redibujado */ }
     finally { vista.dataset.misesion = ''; }
   }
