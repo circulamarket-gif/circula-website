@@ -1,0 +1,22 @@
+/* CIRCULA · temporadas (Navidad, San Valentín, Mes de la madre, Halloween…). Muy sutil: lo pone temporada.js según GET /skin.
+   Nada de esto recibe clics ni empuja el contenido: adorno y partículas usan pointer-events:none y están fuera del flujo. */
+#circula-adorno {
+  position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 1150; pointer-events: none;
+  background-repeat: repeat-x; background-size: 132px 14px; opacity: .8; animation: sk-parpadeo 5s ease-in-out infinite;
+}
+@keyframes sk-parpadeo { 0%, 100% { opacity: .62; } 50% { opacity: .9; } }
+
+#circula-particulas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; opacity: .8; }
+
+/* Detalles mínimos de marca */
+html.skin-activo .brand small::after { content: " " var(--sk-emoji, ""); font-size: .9em; opacity: .9; }
+html.skin-activo .cb-boton::after {
+  content: ""; position: absolute; top: -2px; left: -2px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--sk-a, #c4545d); box-shadow: 0 0 0 2px #fff, 9px 0 0 -3px var(--sk-b, #e2b65a); opacity: .9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #circula-adorno { animation: none; opacity: .7; }
+  #circula-particulas { display: none; }
+}
+@media print { #circula-adorno, #circula-particulas { display: none; } }
