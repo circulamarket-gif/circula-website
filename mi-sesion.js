@@ -29,6 +29,8 @@
     .ms-menu{position:absolute;right:0;top:40px;z-index:30;background:#fff;border:1px solid #cfe3db;border-radius:12px;box-shadow:0 10px 28px #0003;min-width:200px;padding:4px;display:grid}
     .ms-menu[hidden]{display:none}.ms-menu button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font:inherit;color:#173e3d}
     .ms-menu button:hover{background:#eef9f4}.ms-menu .ms-del{color:#b3261e}
+    .ms-pago{background:#f4f9ff;border:1px solid #bcd7f5;border-radius:16px;padding:14px;margin-top:10px}.ms-pago .ms-met{display:flex;gap:12px;align-items:center;margin:8px 0;flex-wrap:wrap}.ms-pago img.ms-qr{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid #cfe3db;border-radius:10px}
+    .ms-logi{margin-top:10px;border-top:1px solid #e3efe9;padding-top:8px}.ms-logi img{width:100%;max-width:640px;border-radius:12px;border:1px solid #cfe3db;margin-top:6px;display:block}
     .ms-estrellas{display:flex;gap:4px;margin:6px 0}.ms-estrellas button{border:0;background:none;font-size:26px;cursor:pointer;color:#c9d3d0;padding:0}.ms-estrellas button.on{color:#f2b705}
     #ms-servicios ul{margin:4px 0 0 18px;padding:0} #ms-servicios .ms-ben{font-size:.9em;color:#33524c}` }));
 
@@ -136,6 +138,63 @@
     return sec;
   }
 
+  const cop = v => '$' + Number(v || 0).toLocaleString('es-CO');
+  function leerArchivo(f) { return new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(String(l.result)); l.onerror = () => mal(new Error('No pude leer el archivo.')); l.readAsDataURL(f); }); }
+  async function qrBlob(clave) {
+    const r = await fetch(base + '/app/pagos/qr/' + encodeURIComponent(clave), { headers: { Authorization: 'Bearer ' + token() } });
+    if (!r.ok) throw new Error('sin qr');
+    return URL.createObjectURL(await r.blob());
+  }
+
+  /* «Paga tu pedido»: aparece cuando el cliente ya aceptó valor y envío. Datos de Nequi / Daviplata, QR y subida del comprobante. */
+  function dibujarPagos(items, recargar) {
+    const sec = el('section', { id: 'ms-pagos' }, el('h3', { textContent: 'Paga tu pedido' }),
+      el('p', { className: 'section-intro', textContent: 'Paga por Nequi o Daviplata y sube tu comprobante. Si no pagas dentro del plazo, el negocio se cancela y tu calificación baja.' }));
+    items.forEach(n => {
+      const caja = el('div', { className: 'ms-pago' }, el('h4', { textContent: `🧾 #${n.negocio_id} · ${n.titulo || 'Negocio'}` }),
+        el('div', { textContent: `Producto ${cop(n.valor)}` + (n.envio ? ` + envío ${cop(n.envio)}` : '') }),
+        el('strong', { textContent: `TOTAL A PAGAR: ${cop(n.total)}` }),
+        el('div', { textContent: `Paga antes de: ${(n.limite_pago || '').slice(0, 16)} (hora Colombia) · Referencia: ${n.referencia || '—'}` }));
+      (n.metodos || []).forEach(m => {
+        const fila = el('div', { className: 'ms-met' }, el('div', {}, el('strong', { textContent: m.nombre }), el('div', { textContent: `${m.numero} · ${m.titular}` })));
+        if (m.qr) { const b = el('button', { type: 'button', className: 'button soft', textContent: 'Ver QR' }); b.addEventListener('click', async () => { try { const i = el('img', { className: 'ms-qr', alt: 'QR de ' + m.nombre }); i.src = await qrBlob(m.clave); b.replaceWith(i); } catch (_) { window.alert('No pude cargar el QR.'); } }); fila.append(b); }
+        caja.append(fila);
+      });
+      if (!(n.metodos || []).length) caja.append(el('p', { textContent: 'El asesor te enviará los datos de pago por el chat.' }));
+      const c = n.comprobante;
+      if (c) caja.append(el('p', { textContent: { enviado: '🟡 Comprobante recibido: lo estamos revisando.', aprobado: '🟠 Comprobante aprobado: falta confirmar el ingreso del dinero.', verificado: '🔵 Dinero verificado: ya casi confirmamos tu pago.', rechazado: '🔴 No pudimos validar tu comprobante: ' + (c.motivo || 'súbelo de nuevo.') }[c.estado] || '' }));
+      if (n.puede_enviar) {
+        const archivo = el('input', { type: 'file', accept: 'image/*,application/pdf' });
+        const monto = el('input', { type: 'number', placeholder: 'Monto pagado (opcional)', min: '0' });
+        const b = el('button', { type: 'button', className: 'button primary', textContent: 'Enviar comprobante' });
+        b.addEventListener('click', async () => {
+          if (!archivo.files[0]) { window.alert('Elige la foto o el PDF del comprobante.'); return; }
+          b.disabled = true;
+          try { await llamar('/app/pagos/comprobante', { negocio_id: n.negocio_id, archivo_b64: await leerArchivo(archivo.files[0]), monto: monto.value || null }); window.alert('Comprobante enviado. Te avisamos cuando se confirme tu pago.'); recargar(); }
+          catch (e) { window.alert(e.message); b.disabled = false; }
+        });
+        caja.append(el('div', { className: 'ms-met' }, archivo, monto, b));
+      }
+      sec.append(caja);
+    });
+    return sec;
+  }
+
+  /* «Información logística»: de dónde a dónde va el pedido y el mapa del punto del propio cliente. */
+  function bloqueLogistica(l) {
+    if (!l || !l.punto_propio) return null;
+    const caja = el('div', { className: 'ms-logi' }, el('strong', { textContent: '📍 Información logística' }));
+    const pp = l.punto_propio, oe = l.otro_extremo || {};
+    caja.append(el('div', { textContent: `${pp.titulo}: ${[pp.direccion, pp.ciudad].filter(Boolean).join(', ') || 'dirección pendiente'}` }));
+    if (oe.ciudad) caja.append(el('div', { textContent: `${oe.titulo}: ${oe.ciudad}` }));
+    if (l.envio) caja.append(el('div', { textContent: `Envío ${l.envio.modalidad === 'full' ? 'full' : 'económico'}${l.envio.dias ? ' · ' + l.envio.dias : ''}` }));
+    if (l.vehiculo) caja.append(el('div', { textContent: `Vehículo solicitado: ${l.vehiculo}` }));
+    if (l.guia) caja.append(el('div', { textContent: `Guía: ${l.guia}` }));
+    if (l.mapa_url) { const i = el('img', { alt: 'Mapa del punto', loading: 'lazy' }); i.referrerPolicy = 'no-referrer'; i.addEventListener('error', () => i.remove()); i.src = l.mapa_url; caja.append(i); }
+    if (l.mapa_enlace) { const a = el('a', { textContent: 'Ver en el mapa', href: l.mapa_enlace, target: '_blank', rel: 'noopener noreferrer' }); a.style.display = 'inline-block'; a.style.marginTop = '6px'; caja.append(a); }
+    return caja;
+  }
+
   function dibujarPedidos(items) {
     const sec = el('section', { id: 'ms-pedidos' }, el('h3', { textContent: 'Estado de tu pedido' }));
     items.forEach(p => {
@@ -143,6 +202,7 @@
       if (p.aviso) caja.append(el('p', { textContent: '🟡 ' + p.aviso }));
       p.fases.forEach(f => caja.append(el('div', { className: 'ms-fase' }, el('span', { className: 'ms-punto ' + f.color }),
         el('span', { textContent: `${f.nombre}: ${f.texto}${f.motivo ? ' — ' + f.motivo : ''}` }))));
+      const logi = bloqueLogistica(p.logistica); if (logi) caja.append(logi);
       sec.append(caja);
     });
     return sec;
@@ -193,6 +253,8 @@
       const solicitudes = vista.querySelector('.account-requests');
       if (solicitudes) solicitudes.after(sec); else vista.append(sec);
       let ultimo = sec;
+      const pintarPagos = async () => { try { const q = await pedirJson('/app/pagos'); const viejo = vista.querySelector('#ms-pagos'); if (viejo) viejo.remove(); if ((q.items || []).length) { const n = dibujarPagos(q.items, pintarPagos); sec.after(n); if (ultimo === sec) ultimo = n; } } catch (_) { /* sin pagos pendientes */ } };
+      await pintarPagos();
       try { const e = await pedirJson('/app/publicaciones/estado'); if (e.hay_publicaciones && !vista.querySelector('#ms-estado')) { const n = dibujarEstado(e); ultimo.after(n); ultimo = n; } } catch (_) { /* sin gráfica */ }
       try { const q = await pedirJson('/app/pedidos'); if ((q.items || []).length && !vista.querySelector('#ms-pedidos')) { const n = dibujarPedidos(q.items); ultimo.after(n); ultimo = n; } } catch (_) { /* sin pedidos */ }
       try { const q = await pedirJson('/app/calificaciones'); const l = (q.items || []).filter(x => x.estrellas || x.editable); if (l.length && !vista.querySelector('#ms-calificaciones')) ultimo.after(dibujarCalificaciones(l)); } catch (_) { /* sin calificaciones */ }

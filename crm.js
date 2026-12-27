@@ -38,6 +38,8 @@
     if (name === 'moderacion') refreshListings();
     if (name === 'salas') refreshSalas();
     if (name === 'historial' && window.hsAbrir) window.hsAbrir();
+    if (name === 'identidad' && window.idAbrir) window.idAbrir();  // IDENTIDAD
+    if (name === 'pagos' && window.pagAbrir) window.pagAbrir();  // PAGOS
     if (name === 'pedidos' && window.pedAbrir) window.pedAbrir();
     if (name === 'negocios' && window.negAbrir) window.negAbrir();
   }
