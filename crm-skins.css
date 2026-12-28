@@ -1,0 +1,9 @@
+/* Pestaña «Temas y skins» del CRM */
+.sk-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.sk-fila{display:grid;grid-template-columns:minmax(160px,1.2fr) 2fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid rgba(0,0,0,.08)}
+.sk-franja{display:inline-flex;gap:3px;margin-top:6px}.sk-franja i{width:22px;height:10px;border-radius:5px;display:inline-block}
+.sk-canales{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sk-canales small{display:block;margin-left:24px}
+.sk-editor{margin:8px 0 14px;border:1px solid rgba(0,0,0,.12)}
+.sk-canal{border:1px solid rgba(0,0,0,.12);border-radius:10px;margin:10px 0;padding:8px 12px}
+.sk-fecha{display:inline-flex;gap:4px}
+@media (max-width:760px){.sk-fila{grid-template-columns:1fr}.sk-canales{grid-template-columns:1fr}}

@@ -40,6 +40,7 @@
     if (name === 'historial' && window.hsAbrir) window.hsAbrir();
     if (name === 'identidad' && window.idAbrir) window.idAbrir();  // IDENTIDAD
     if (name === 'pagos' && window.pagAbrir) window.pagAbrir();  // PAGOS
+    if (name === 'skins' && window.skAbrir) window.skAbrir();  // TEMAS Y SKINS
     if (name === 'pedidos' && window.pedAbrir) window.pedAbrir();
     if (name === 'negocios' && window.negAbrir) window.negAbrir();
   }

@@ -7,6 +7,8 @@
   <title>CRM interno · CIRCULA Market</title>
   <link rel="stylesheet" href="crm.css?v=20261129">
   <link rel="stylesheet" href="password-eye.css">
+  <link rel="stylesheet" href="crm-skins.css?v=20261228">
+  <script>try{if(localStorage.getItem('circula_tema_web')!=='0')document.write('<link rel="stylesheet" href="crm-tema.css?v=20261228" id="crm-tema-css">')}catch(e){document.write('<link rel="stylesheet" href="crm-tema.css?v=20261228" id="crm-tema-css">')}</script>
 </head>
 <body>
   <main class="shell">
@@ -58,6 +60,7 @@
         <button data-tab="historial" data-permission="historial.ver">Historial de casos</button>
         <button data-tab="buzon" data-permission="ver_buzon">Buzón de usuarios</button>
         <button data-tab="permisos" data-role="superadministrador">Permisos</button>
+        <button data-tab="skins" data-permission="skin.gestionar">Temas y skins</button>
       </nav>
       <p id="global-message" class="notice" role="status"></p>
       <section id="tab-inicio" class="tab-panel">
@@ -154,6 +157,10 @@
         <h1>Pagos</h1><p class="muted">Comprobantes de pago: coordinación aprueba · contabilidad verifica que el dinero ingresó · «Pago confirmado» envía la orden a logística.</p>
         <div class="panel" id="pag-root"></div>
       </section>
+      <section id="tab-skins" class="tab-panel" hidden>
+        <h1>Temas y skins</h1><p class="muted">Decoraciones de temporada y tema de colores. La web y la app son independientes: cada una tiene sus casillas y su calendario.</p>
+        <div id="sk-root"></div>
+      </section>
       <section id="tab-identidad" class="tab-panel" hidden>
         <h1>Revisión de identidad</h1><p class="muted">Registros nuevos que esperan aprobación.</p>
         <div class="panel" id="id-root"></div>
@@ -208,7 +215,7 @@
   <div id="drawer-bg" class="drawer-bg" hidden></div>
   <aside id="ficha" class="drawer" hidden aria-label="Revisar y modificar datos"><div class="drawer-head"><div><h2 id="ficha-name"></h2><small id="ficha-sub"></small></div><button id="ficha-close" class="button subtle" type="button">Cerrar</button></div><div id="ficha-body" class="ficha-body"></div></aside>
   <aside id="drawer" class="drawer" hidden aria-label="Permisos del usuario"><div class="drawer-head"><div><h2 id="drawer-name"></h2><small id="drawer-sub"></small></div><button id="drawer-close" class="button subtle" type="button">Cerrar</button></div><p id="drawer-note" class="notice"></p><div id="drawer-body"></div><div class="drawer-foot"><button id="drawer-restore" class="button subtle" type="button">Restaurar permisos por defecto del rol</button></div></aside>
-  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261222"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261217"></script><script src="directorio.js?v=20261217"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
-<script src="identidad.js?v=20261222"></script><script src="pagos.js?v=20261222"></script><script src="pedidos.js?v=20261210"></script><script src="cierre-broker.js?v=20261211"></script><script src="autocodigo.js?v=20261209"></script>
+  <script src="config.js"></script><script src="password-eye.js"></script><script src="crm.js?v=20261228"></script><script src="contabilidad.js?v=20261129"></script><script src="cobertura.js?v=20261201"></script><script src="clientes.js?v=20261217"></script><script src="directorio.js?v=20261217"></script><script src="resumen.js?v=20261207"></script><script src="historial.js?v=20261208"></script><script src="equipo.js?v=20261208"></script>
+<script src="identidad.js?v=20261222"></script><script src="pagos.js?v=20261222"></script><script src="skins.js?v=20261228"></script><script src="pedidos.js?v=20261210"></script><script src="cierre-broker.js?v=20261211"></script><script src="autocodigo.js?v=20261209"></script>
 </body>
 </html>

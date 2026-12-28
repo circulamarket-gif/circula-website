@@ -1,0 +1,96 @@
+/* CIRCULA · Tema «Bosque vivo» (web pública)
+   Se carga AL FINAL, después de styles.css, styles-bright.css, homepage.css, chatbot-cta.css y password-eye.css.
+   Para quitarlo: borra la línea <link ... circula-tema.css> de index.html (o restaura index.html.bak_tema).
+   Paleta tomada de la imagen de referencia: verdes de bosque profundos, esmeralda, menta, lima con brillo y luz cálida. */
+:root{
+  --night:#012931; --forest:#12372a; --emerald:#146044; --leaf:#2f8a5a; --sage:#7bc796; --lime:#9be15d; --amber:#ffd37a;
+  --mint:#7bc796; --mint-dark:#146044; --deep:#0e3a30; --ink:#17302a; --muted:#566f65; --paper:#f4faf1; --line:#d3e7d6; --white:#fff;
+  --shadow:0 18px 50px #0f4a3418; --glow:0 0 0 1px #9be15d33,0 10px 40px #9be15d2e;
+  --leaf-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 90C8 42 42 10 92 8c2 48-28 80-72 82z' fill='%237bc796'/%3E%3Cpath d='M12 88C34 62 58 38 86 14' stroke='%23d1eec8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background:var(--paper);color:var(--ink)
+}
+body{background:radial-gradient(1200px 500px at 85% -5%,#d6f2cf70,transparent 60%),var(--paper)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+
+/* ── Encabezado: oscuro e iluminado ── */
+.topbar{background:linear-gradient(100deg,#012931f2,#0e3a2ff2 55%,#12372af2);border-bottom:1px solid #9be15d40;box-shadow:0 8px 30px #01293133,0 1px 0 #9be15d33 inset;backdrop-filter:blur(14px)}
+.topbar:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#9be15d,#5fe0b0,#9be15d,transparent);opacity:.75;filter:blur(.4px);pointer-events:none}
+.brand,.brand span,.brand strong{color:#f1fbe9}.brand small{color:var(--lime)}
+.brand img{box-shadow:0 0 0 2px #9be15d55,0 8px 24px #9be15d33}
+.topbar nav{color:#cfe9d6}.topbar nav a:hover,.text-button:hover{color:var(--lime)}
+.page-link{color:#d9efdc}.page-link:hover,.page-link.active{background:#9be15d22;color:var(--lime);box-shadow:inset 0 0 0 1px #9be15d44}
+.nav-account{background:linear-gradient(120deg,#9be15d,#5fdc8c);color:#032a21;font-weight:800;box-shadow:0 0 22px #9be15d55}
+.nav-account:hover{box-shadow:0 0 30px #9be15d99}
+.menu-toggle{color:#f1fbe9}
+@media(max-width:760px){.topbar nav{background:linear-gradient(180deg,#0e3a2f,#012931);border-top:1px solid #9be15d33}}
+
+/* ── Portada (hero): panel oscuro con luz ── */
+.hero{position:relative;isolation:isolate;margin:22px auto 8px;max-width:1160px;border-radius:32px;overflow:hidden;color:#eaf7e6;
+  background:radial-gradient(ellipse at 82% 30%,#9be15d38,transparent 46%),radial-gradient(ellipse at 8% 0%,#2f8a5a55,transparent 50%),linear-gradient(135deg,#012931,#0e3a2f 60%,#12372a);
+  box-shadow:0 30px 80px #01293144,0 0 0 1px #9be15d2a}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url("assets/hero-circula.jpg") right center/cover no-repeat;opacity:.32;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(90deg,transparent 28%,#000 78%);mask-image:linear-gradient(90deg,transparent 28%,#000 78%)}
+.hero:after{content:"";position:absolute;left:-30px;bottom:-30px;width:170px;height:170px;z-index:-1;pointer-events:none;background:var(--leaf-img) center/contain no-repeat;opacity:.16;transform:rotate(-12deg)}
+.hero h1{color:#fff;text-shadow:0 2px 30px #01293166}.hero h1 em{color:var(--lime);text-shadow:0 0 28px #9be15d66}
+.hero .eyebrow{color:var(--lime)}.hero-copy>p{color:#cfe6d6}
+.hero .hero-mark{background:radial-gradient(circle at 33% 25%,#d7ffb0,#7fe08a 40%,#1a7a52 100%);box-shadow:0 24px 70px #9be15d55,0 0 0 14px #9be15d1a,0 0 90px #9be15d66}
+.hero .orbit{border-color:#9be15d77}
+.hero .float-card{background:#ffffff18;color:#f1fbe9;border:1px solid #ffffff33;backdrop-filter:blur(10px);box-shadow:0 14px 40px #01293155}
+.hero .button.soft,.hero .button.white{background:#ffffff1c;color:#f1fbe9;box-shadow:inset 0 0 0 1px #ffffff40}
+.hero .button.soft:hover,.hero .button.white:hover{background:#ffffff30}
+.hero .chatbot-cta{background:#ffffffee;border-color:#9be15d66}
+@media(max-width:760px){.hero{margin:12px 12px 4px;border-radius:24px}.hero:before{opacity:.2;-webkit-mask-image:linear-gradient(180deg,transparent 10%,#000 90%);mask-image:linear-gradient(180deg,transparent 10%,#000 90%)}}
+
+/* ── Botones ── */
+.primary{background:linear-gradient(115deg,#1a8f5f,#146044);color:#fff;box-shadow:0 8px 22px #14604440}
+.primary:hover{box-shadow:0 12px 30px #14604466,0 0 0 3px #9be15d33}
+.hero .primary,.chatbot-cta .cta-tg{background:linear-gradient(115deg,#a6ec6a,#5fdc8c);color:#032a21;box-shadow:0 8px 26px #9be15d55}
+.soft{background:#e2f3dc;color:var(--deep)}
+.chatbot-cta .cta-wa{background:linear-gradient(115deg,#0e3a2f,#012931);color:#fff}
+.chip.selected{background:#dff3d4;color:var(--emerald);border-color:#a9d99a}
+.chat-action{border-color:#a9d99a;color:#0e4d37;background:#f0fbea}.chat-action:hover{border-color:var(--leaf);background:#e3f6da}
+
+/* ── Secciones claras: más frescas ── */
+h1,h2,h3{color:var(--deep)}.eyebrow{color:var(--emerald)}
+.section-heading h2:after,.market-heading h2:after{content:"";display:block;width:46px;height:4px;margin-top:10px;border-radius:4px;background:linear-gradient(90deg,var(--lime),var(--sage))}
+.category-card{background:linear-gradient(145deg,#fff,#f1faec);border-color:var(--line);box-shadow:0 7px 24px #14604410;overflow:hidden}
+.category-card:before{content:"";position:absolute;right:-18px;bottom:-18px;width:86px;height:86px;background:var(--leaf-img) center/contain no-repeat;opacity:.13;transform:rotate(18deg);transition:.25s}
+.category-card:hover{border-color:var(--leaf);box-shadow:0 16px 36px #14604426,0 0 0 3px #9be15d33}
+.category-card:hover:before{opacity:.26;transform:rotate(8deg) scale(1.08)}
+.category-card .arrow,.category-card strong{color:var(--emerald)}
+.category-icon{background:linear-gradient(145deg,#e6f7dc,#c7ecb7);box-shadow:inset 0 1px #fff,0 5px 13px #2f8a5a22}
+.restaurant-section{background:linear-gradient(135deg,#eaf6e3,#e1f2dc 55%,#eff9ea)}
+.marketplace-home{background:radial-gradient(ellipse at 90% 0%,#c9f0b875,transparent 40%),linear-gradient(145deg,#f1faec,#f7fcf4 52%,#e9f6e2);border-color:var(--line);box-shadow:0 18px 50px #14604414}
+.restaurant-card,.market-card,.plan-card,.about-grid article,.download-card{border-color:var(--line)}
+.market-card:hover{box-shadow:0 16px 34px #14604422}
+.market-art,.vip-art{background:linear-gradient(135deg,#dff7d2,#a6dfa0 55%,#5fb98a)}
+.market-type,.plan-label,.market-contact{color:var(--emerald)}
+.plan-price{color:var(--emerald)}
+.plan-card-premium{border-color:var(--lime);background:radial-gradient(ellipse at 96% 2%,#c9f0b855,transparent 35%),linear-gradient(145deg,#f4fdee,#fff);box-shadow:0 14px 35px #2f8a5a2b}
+.plan-card-premium:before{box-shadow:0 0 27px #9be15d44}
+.plans-banner{background:radial-gradient(ellipse at 93% 30%,#9be15d55,transparent 33%),linear-gradient(112deg,#e2f6d9,#cdeec0 55%,#eaf9e2);border-color:#b7e2a8}
+.account-invite,.about-assistant,.restaurant-plan-banner,.regalado-banner,.download-help{background:linear-gradient(115deg,#eef9e8,#f8fdf5);border-color:#c5e6b9}
+.account-glow{color:var(--emerald);background:linear-gradient(135deg,#e6f7dc,#bfe9ac)}
+.invite-symbol{background:linear-gradient(145deg,#8be07a,#1a7a52)}
+.form-intro,.circula-share-box{background:linear-gradient(120deg,#eef9e8,#f8fdf5);border-color:#cfe8c4}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--leaf)!important;box-shadow:0 0 0 3px #9be15d44}
+.panel{border-color:#cfe5c8;box-shadow:0 20px 54px #14604416}
+.bubble.user{background:#dcf3cf}.account-tabs button.selected{background:#e9f7e1;color:var(--emerald);border-bottom-color:var(--emerald)}
+
+/* ── Bandas oscuras (asistente, VIP, restaurantes): mismo bosque iluminado ── */
+.assistant-band{background:radial-gradient(ellipse at 90% 0%,#9be15d30,transparent 45%),linear-gradient(120deg,#012931,#12372a);box-shadow:0 18px 45px #01293144,0 0 0 1px #9be15d2a}
+.assistant-band .eyebrow,.vip-heading .eyebrow{color:var(--lime)}
+.assistant-orb{background:radial-gradient(circle at 35% 30%,#d7ffb0,#5fdc8c);color:#032a21;box-shadow:0 0 0 9px #ffffff0d,0 0 35px #9be15d66}
+.vip-showcase{background:radial-gradient(circle at 80% 10%,#9be15d3d,transparent 36%),linear-gradient(120deg,#012931,#0e3a2f 66%,#146044)}
+.vip-star{background:linear-gradient(135deg,#d7ffb0,#6fdc86);color:#05392b;box-shadow:0 0 24px #9be15d88}
+.vip-product-badge{background:#c6f3a2;color:#0b4a2c}.vip-price{color:var(--lime)}
+.restaurant-owner-banner{background:radial-gradient(circle at 85% 15%,#9be15d77,transparent 35%),linear-gradient(120deg,#146044,#012931)}
+.download-hero{background:radial-gradient(ellipse at 78% 20%,#b9f19a66,transparent 34%),linear-gradient(135deg,#f0faea,#fafef7 54%,#e3f4da);border-color:#c5e6b9}
+.phone-welcome{background:linear-gradient(135deg,#146044,#2f8a5a)}
+
+/* ── Pie de página oscuro ── */
+footer{background:linear-gradient(120deg,#012931,#0e3a2f);color:#b9d6c3;border-top:1px solid #9be15d44;box-shadow:0 -1px 0 #9be15d22,0 -20px 50px #9be15d0d}
+footer a,footer .text-button,footer button:not(.button){color:var(--lime)!important}footer .footer-brand,footer strong{color:#f1fbe9}
+.toast{background:linear-gradient(120deg,#012931,#12372a);box-shadow:0 10px 30px #01293166,0 0 0 1px #9be15d44}
+
+/* respeta a quien prefiere menos movimiento */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

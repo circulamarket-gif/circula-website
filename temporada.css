@@ -4,9 +4,16 @@
   position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 1150; pointer-events: none;
   background-repeat: repeat-x; background-size: 132px 14px; opacity: .8; animation: sk-parpadeo 5s ease-in-out infinite;
 }
+#circula-adorno.rico { height: 50px; background: none; opacity: 1; animation: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.18)); overflow: hidden; }
+#circula-adorno.rico svg { display: block; }
+.sk-bal { animation: sk-balanceo 5s ease-in-out infinite; }
+.sk-tw { animation: sk-titileo 2.4s ease-in-out infinite; }
+.sk-tw.tw1 { animation-delay: -.8s; } .sk-tw.tw2 { animation-delay: -1.6s; }
+@keyframes sk-balanceo { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes sk-titileo { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 @keyframes sk-parpadeo { 0%, 100% { opacity: .62; } 50% { opacity: .9; } }
 
-#circula-particulas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; opacity: .8; }
+#circula-particulas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; opacity: .9; }
 
 /* Detalles mínimos de marca */
 html.skin-activo .brand small::after { content: " " var(--sk-emoji, ""); font-size: .9em; opacity: .9; }
@@ -17,6 +24,7 @@ html.skin-activo .cb-boton::after {
 
 @media (prefers-reduced-motion: reduce) {
   #circula-adorno { animation: none; opacity: .7; }
+  .sk-bal, .sk-tw { animation: none; }
   #circula-particulas { display: none; }
 }
 @media print { #circula-adorno, #circula-particulas { display: none; } }

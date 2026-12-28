@@ -1,0 +1,27 @@
+/* CIRCULA · CRM: un poco más de vida y frescura (hojas y verdes más vivos). Es solo decoración: no cambia ningún texto ni función.
+   Se carga DESPUÉS de crm.css. Para quitarlo: borra la línea <link ... crm-tema.css> de crm.html (o restaura crm.html.bak_tema). */
+:root{--crm-lime:#9be15d;--crm-leaf:#2f8a5a;--crm-forest:#0e3a2f;--crm-night:#012931;
+  --crm-leaf-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 90C8 42 42 10 92 8c2 48-28 80-72 82z' fill='%237bc796'/%3E%3Cpath d='M12 88C34 62 58 38 86 14' stroke='%23d1eec8' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+body{background:radial-gradient(900px 420px at 100% -5%,#d6f2cf80,transparent 60%),radial-gradient(700px 360px at -5% 105%,#cdeec380,transparent 60%),#f4faf1}
+.topbar{background:linear-gradient(100deg,#012931,#0e3a2f 60%,#12372a)!important;border-bottom:1px solid #9be15d40!important;box-shadow:0 6px 22px #01293133}
+.topbar .brand,.topbar .brand strong,.topbar .identity strong{color:#f1fbe9!important}
+.topbar small,.topbar .identity small{color:#a9d8b6!important}
+.topbar .brand-mark{background:linear-gradient(135deg,#a6ec6a,#2f8a5a)!important;color:#032a21!important;box-shadow:0 0 18px #9be15d66}
+#tabs button{transition:.18s}
+#tabs button:hover{background:#9be15d26}
+#tabs button.active,#tabs button.selected,#tabs button[aria-selected="true"]{background:linear-gradient(115deg,#a6ec6a,#5fdc8c)!important;color:#032a21!important;box-shadow:0 4px 14px #9be15d55}
+.page-heading{position:relative;padding-right:90px}
+.page-heading:after{content:"";position:absolute;right:6px;top:-6px;width:78px;height:78px;background:var(--crm-leaf-img) center/contain no-repeat;opacity:.16;transform:rotate(16deg);pointer-events:none}
+.panel{position:relative;border-color:#d3e7d6;box-shadow:0 10px 30px #14604410}
+.panel.detail:before,.stats .panel:before,.welcome:before{content:"";position:absolute;right:10px;bottom:8px;width:54px;height:54px;background:var(--crm-leaf-img) center/contain no-repeat;opacity:.09;pointer-events:none;transform:rotate(-14deg)}
+.welcome{position:relative;overflow:hidden;background:radial-gradient(ellipse at 92% 0%,#9be15d40,transparent 46%),linear-gradient(120deg,#012931,#12372a)!important;color:#eaf7e6!important;border-radius:20px}
+.welcome h1,.welcome h2,.welcome strong{color:#fff!important}.welcome .muted,.welcome p{color:#c6e2cf!important}.welcome .eyebrow{color:var(--crm-lime)!important}
+.eyebrow{color:#146044}
+.button.primary{background:linear-gradient(115deg,#1a8f5f,#146044)!important;color:#fff!important;box-shadow:0 6px 16px #14604433}
+.button.primary:hover{box-shadow:0 8px 22px #14604455,0 0 0 3px #9be15d33}
+tr:hover td{background:#f0faea}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#2f8a5a!important;box-shadow:0 0 0 3px #9be15d44}
+.login-card{border-top:4px solid transparent;border-image:linear-gradient(90deg,#9be15d,#5fdc8c,#2f8a5a) 1;box-shadow:0 20px 60px #14604422}
+.login-card:after{content:"";position:absolute;right:16px;top:16px;width:70px;height:70px;background:var(--crm-leaf-img) center/contain no-repeat;opacity:.14;transform:rotate(20deg);pointer-events:none}
+.login-card{position:relative}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
