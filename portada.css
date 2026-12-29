@@ -1,0 +1,55 @@
+/* ───────────────────────── Portada tipo vitrina (v7) ─────────────────────────
+   1) La portada de bienvenida pasa a ser una franja delgada: la vitrina sube y se ve casi completa al abrir la página.
+   2) La vitrina VIP ocupa menos alto.
+   3) Promoción «50% OFF» (sello diagonal y precios de lista tachados). Se pinta con promo.js solo si el CRM la tiene encendida. */
+
+/* ── 1. Franja de bienvenida ── */
+.hero{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 22px;
+  min-height:0!important;height:auto!important;padding:12px 24px!important;margin:10px auto 6px!important;border-radius:22px!important}
+.hero-art,.hero:after{display:none!important}
+.hero-copy{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 18px;flex:1 1 420px;margin:0!important;padding:0!important;max-width:none!important}
+.hero-copy>p{display:none!important}
+.hero .eyebrow{margin:0!important;font-size:.6rem!important;flex:1 1 100%}
+.hero h1{margin:0!important;font-size:clamp(1.05rem,1.9vw,1.5rem)!important;line-height:1.15!important}
+.hero h1 br{display:none}
+.hero-actions{margin:0!important;display:flex!important;flex-wrap:wrap;gap:8px}
+.hero .button{padding:8px 14px!important;min-height:0!important;font-size:.84rem!important}
+.hero .chatbot-cta{flex:1 1 100%;margin:0!important;padding:6px 14px!important;min-height:0!important;border-radius:14px!important}
+.hero .chatbot-cta *{margin-top:0!important;margin-bottom:0!important}
+@media(max-width:760px){
+  .hero{padding:10px 14px!important;margin:8px 10px 4px!important;gap:6px 12px}
+  .hero .eyebrow{display:none!important}
+  .hero h1{font-size:1.05rem!important}
+  .hero-actions .soft{display:none!important}
+}
+
+/* ── 2. Vitrina VIP más baja ── */
+.marketplace-home{padding-top:6px!important}
+.marketplace-home .market-heading>p{display:none!important}
+.vip-showcase{padding:12px 16px!important}
+.vip-heading{margin-bottom:6px!important}
+.vip-feature{min-height:0!important;gap:14px!important}
+.vip-feature>:first-child{max-height:150px!important}
+.vip-feature img,.vip-feature .vip-placeholder{height:150px!important;max-height:150px!important;object-fit:cover}
+.carousel-controls{margin-top:4px}
+
+/* ── 3. Promoción ── */
+.promo-con-sello{position:relative}
+.promo-con-sello>div:first-child{padding-right:min(300px,34%)}
+.promo-sello{position:absolute;right:clamp(18px,5%,64px);top:50%;transform:translateY(-50%) rotate(-13deg);z-index:3;
+  font-weight:900;font-size:clamp(2rem,4.6vw,3.5rem);line-height:1;letter-spacing:.01em;white-space:nowrap;color:#fff;
+  padding:.14em .42em .16em;border-radius:16px;border:3px solid #9be15d;
+  background:linear-gradient(135deg,#0a3b2c,#146044 62%,#1a7a52);
+  box-shadow:0 10px 28px rgba(8,58,44,.38),0 0 0 6px rgba(155,225,93,.28);text-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+.promo-texto{display:block;margin-top:6px;font-size:.86rem;font-weight:700;color:#0e5a40}
+.promo-antes{display:block;font-size:.62em;font-weight:700;line-height:1.1;color:#4f8a6d;
+  text-decoration:line-through;text-decoration-color:#1f9d6b;text-decoration-thickness:2.5px}
+.promo-linea{display:inline;font-size:.92em;margin-right:2px;color:#4f8a6d}
+.store-plans .promo-texto-caja{display:block;margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:#e1f6d7;color:#0e5a40}
+@media(max-width:760px){
+  .promo-con-sello>div:first-child{padding-right:0;padding-top:46px}
+  .promo-sello{top:14px;right:14px;transform:rotate(-8deg);font-size:1.7rem}
+}
+@media(prefers-reduced-motion:no-preference){.promo-sello{animation:promo-late 3.2s ease-in-out infinite}}
+@keyframes promo-late{0%,100%{transform:translateY(-50%) rotate(-13deg) scale(1)}50%{transform:translateY(-50%) rotate(-13deg) scale(1.05)}}
+@media(max-width:760px){@keyframes promo-late{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(-8deg) scale(1.05)}}}

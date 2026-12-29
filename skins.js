@@ -53,6 +53,25 @@
     caja.append(f); return caja;
   }
 
+  function seccionPromo() {
+    const p = datos.promo; if (!p) return node('span');
+    const caja = node('div', '', 'panel'); caja.append(node('h3', 'Promoción «' + (p.estado.web.sello || '50% OFF') + '» (sello y precios tachados)'));
+    caja.append(node('p', 'Muestra el sello en «Elige cómo quieres circular» y el precio de lista tachado en los planes y en las suscripciones de Tiendas. Es solo visual: no cambia lo que se cobra. Fecha de fin vacía = no termina (vitalicia). Web y app van por separado.', 'muted'));
+    CANALES.forEach(([c, t]) => {
+      const fila = node('div', '', 'toolbar'); const e = p.estado[c];
+      fila.append(casilla(t, p[c].activo, (v) => enviar('/promo', { [c]: { activo: v } }, 'Promoción ' + (v ? 'encendida' : 'apagada') + ' en ' + c + '.')));
+      const f = node('input'); f.type = 'date'; f.value = p[c].hasta || ''; f.title = 'Fecha de fin (vacía = sin fin)';
+      f.addEventListener('change', () => enviar('/promo', { [c]: { hasta: f.value } }, f.value ? 'La promoción de ' + c + ' termina el ' + f.value + '.' : 'La promoción de ' + c + ' ya no tiene fin.'));
+      fila.append(node('span', 'Termina el:', 'muted'), f, node('span', e.activo ? 'Ahora: se ve' : 'Ahora: oculta', 'muted'));
+      caja.append(fila);
+    });
+    const fp = node('div', '', 'toolbar'); const n = node('input'); n.type = 'number'; n.min = 10; n.max = 90; n.step = 5; n.value = p.porcentaje; n.style.width = '80px';
+    fp.append(node('span', 'Descuento mostrado (%):'), n, button('Guardar', () => enviar('/promo', { porcentaje: Number(n.value) }, 'Porcentaje guardado.')));
+    const tx = node('textarea'); tx.rows = 2; tx.maxLength = 200; tx.value = p.texto; tx.style.width = '100%';
+    caja.append(fp, node('p', 'Texto bajo el sello:', 'muted'), tx, button('Guardar texto', () => enviar('/promo', { texto: tx.value }, 'Texto guardado.')), button('Volver a lo de fábrica', () => enviar('/promo', { restaurar: true }, 'Promoción restaurada.')));
+    return caja;
+  }
+
   function seccionModo() {
     const caja = node('div', '', 'panel'); caja.append(node('h3', 'Qué se ve ahora'));
     caja.append(node('p', 'Automático = sigue el calendario de abajo. Puedes forzar un skin (para probarlo) o apagarlos todos en un canal.', 'muted'));
@@ -137,7 +156,7 @@
 
   function pintar() {
     const r = raiz(); r.replaceChildren();
-    r.append(seccionTema(), seccionModo());
+    r.append(seccionTema(), seccionPromo(), seccionModo());
     const lista = node('div', '', 'panel'); const cab = node('div', '', 'toolbar');
     cab.append(node('h3', 'Skins de temporada'), button('+ Crear skin nuevo', crear, 'button primary'), button('Actualizar', abrir));
     lista.append(cab, node('p', `Hoy es ${datos.hoy}. Marca dónde se ve cada skin y edita sus fechas. Si dos coinciden en una fecha, gana el de más arriba (los propios van primero).`, 'muted'));
