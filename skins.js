@@ -72,6 +72,24 @@
     return caja;
   }
 
+  function seccionVersion() {
+    const v = datos.version; if (!v) return node('span');
+    const caja = node('div', '', 'panel'); caja.append(node('h3', 'Aviso de nueva versión de la app'));
+    caja.append(node('p', 'Cuando publiques una versión nueva: escribe el enlace de descarga, el número de la versión nueva (lo que va después del + en pubspec.yaml) y enciende el aviso. Quien tenga la app abierta verá un cartel con el botón «Actualizar ahora». Si pones un número mínimo, quien tenga una versión menor no podrá cerrar el cartel.', 'muted'));
+    const campo = (rotulo, el) => { const f = node('div', '', 'toolbar'); f.append(node('span', rotulo), el); caja.append(f); return el; };
+    const url = node('input'); url.type = 'url'; url.value = v.url || ''; url.placeholder = 'https://…'; url.style.width = '100%'; campo('Enlace de descarga:', url);
+    const nom = node('input'); nom.value = v.nombre || ''; nom.maxLength = 20; nom.placeholder = '0.1.3'; nom.style.width = '120px'; campo('Nombre de la versión:', nom);
+    const act = node('input'); act.type = 'number'; act.min = 1; act.value = v.build_actual; act.style.width = '90px'; campo('Número de la versión nueva:', act);
+    const min = node('input'); min.type = 'number'; min.min = 0; min.value = v.build_minimo || ''; min.placeholder = '0'; min.style.width = '90px'; campo('Obligatoria desde el número (vacío = nadie obligado):', min);
+    const notas = node('textarea'); notas.rows = 2; notas.maxLength = 300; notas.value = v.notas || ''; notas.style.width = '100%';
+    caja.append(node('p', 'Novedades que verá la persona (opcional):', 'muted'), notas);
+    const fila = node('div', '', 'toolbar');
+    fila.append(casilla('Aviso encendido', v.activo, (x) => enviar('/version', { activo: x }, 'Aviso ' + (x ? 'encendido' : 'apagado') + '.')),
+      button('Guardar datos', () => enviar('/version', { url: url.value, nombre: nom.value, build_actual: act.value, build_minimo: min.value, notas: notas.value }, 'Datos de la versión guardados.')),
+      button('Volver a lo de fábrica', () => enviar('/version', { restaurar: true }, 'Aviso de versión restaurado.')));
+    caja.append(fila); return caja;
+  }
+
   function seccionModo() {
     const caja = node('div', '', 'panel'); caja.append(node('h3', 'Qué se ve ahora'));
     caja.append(node('p', 'Automático = sigue el calendario de abajo. Puedes forzar un skin (para probarlo) o apagarlos todos en un canal.', 'muted'));
@@ -156,7 +174,7 @@
 
   function pintar() {
     const r = raiz(); r.replaceChildren();
-    r.append(seccionTema(), seccionPromo(), seccionModo());
+    r.append(seccionTema(), seccionPromo(), seccionVersion(), seccionModo());
     const lista = node('div', '', 'panel'); const cab = node('div', '', 'toolbar');
     cab.append(node('h3', 'Skins de temporada'), button('+ Crear skin nuevo', crear, 'button primary'), button('Actualizar', abrir));
     lista.append(cab, node('p', `Hoy es ${datos.hoy}. Marca dónde se ve cada skin y edita sus fechas. Si dos coinciden en una fecha, gana el de más arriba (los propios van primero).`, 'muted'));

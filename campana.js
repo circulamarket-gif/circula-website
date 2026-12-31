@@ -9,6 +9,17 @@
   const ICONO = { coincidencia: '🤝', sala: '💬', negocio: '🧾', motivo: '📝', plan: '📅', buzon: '📬', publicacion: '📄', cuenta: '🔔', asistente: '💬', caso: '💬' };
   const CAMPANA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>';
   let raiz = null, boton = null, insignia = null, panel = null, lista = null, dialogo = null, temporizador = null, ultimoConteo = 0, abierto = false;
+  let conteoInicial = false, audio = null;
+  // Sonido CIRCULA (teletransportación). Suena solo cuando llega un aviso NUEVO con la página abierta (no al entrar).
+  // Para silenciarlo en este navegador: localStorage.setItem('circula_sonido', 'off').
+  function sonar() {
+    try {
+      if (localStorage.getItem('circula_sonido') === 'off') return;
+      if (!audio) { audio = new Audio(new URL('assets/sonido/circula_teletransporte.mp3', document.baseURI).href); audio.volume = 0.7; }
+      audio.currentTime = 0;
+      const p = audio.play(); if (p && p.catch) p.catch(() => {});      // si el navegador aún no permite sonido, no pasa nada
+    } catch (_) {}
+  }
 
   async function pedir(ruta, opciones = {}) {
     const t = token();
@@ -60,7 +71,7 @@
     document.addEventListener('keydown', teclas);
   }
   function destruir() {
-    clearInterval(temporizador); temporizador = null; ultimoConteo = 0; abierto = false;
+    clearInterval(temporizador); temporizador = null; ultimoConteo = 0; abierto = false; conteoInicial = false;
     document.removeEventListener('click', cerrarFuera); document.removeEventListener('keydown', teclas);
     if (raiz) raiz.remove(); if (panel) panel.remove(); if (dialogo) dialogo.remove();
     raiz = boton = insignia = panel = lista = dialogo = null;
@@ -77,7 +88,8 @@
     if (!insignia) return;
     insignia.hidden = n < 1; insignia.textContent = n > 9 ? '9+' : String(n);
     boton.setAttribute('aria-label', n ? 'Notificaciones: ' + n + ' sin leer' : 'Notificaciones');
-    if (n > ultimoConteo && ultimoConteo !== null) { boton.classList.remove('cb-suena'); void boton.offsetWidth; boton.classList.add('cb-suena'); }
+    if (n > ultimoConteo && ultimoConteo !== null) { boton.classList.remove('cb-suena'); void boton.offsetWidth; boton.classList.add('cb-suena'); if (conteoInicial) sonar(); }
+    conteoInicial = true;
     ultimoConteo = n;
   }
 
@@ -187,6 +199,6 @@
   window.addEventListener('circula:profile-ready', iniciar);
   window.addEventListener('circula:logout', destruir);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && raiz) contador(); });
-  window.CIRCULA_CAMPANA = { iniciar, contador, cargar, abrir, destruir };
+  window.CIRCULA_CAMPANA = { iniciar, contador, cargar, abrir, destruir, sonar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
